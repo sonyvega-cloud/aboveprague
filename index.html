@@ -24,11 +24,31 @@
       display: block;
       user-select: none;
     }
+    .sestra {
+      position: fixed;
+      left: 50%;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      color: #c9d3dc;
+      font: 500 15px/1.4 system-ui, sans-serif;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .sestra img { width: clamp(80px, 22vw, 120px); height: auto; display: block; }
+    .sestra:hover, .sestra:focus-visible { color: #fff; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <img class="logo" src="/logo.svg" alt="AbovePrague">
   </div>
+  <a class="sestra" href="https://www.nadsumavou.cz/">
+    <span>Podívej se i na Šumavu</span>
+    <img src="/nad-sumavou.svg" width="589" height="246" alt="Nad Šumavou, 3D mapa Šumavy">
+  </a>
 </body>
 </html>
