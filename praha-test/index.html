@@ -28,5 +28,5 @@
 <button id="zdr"></button>
 <div id="nacitam"><b>Above Prague</b><div><i></i></div><span id="stav"></span></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
-<script type="module" src="praha.js"></script>
+<script type="module" src="praha.js" onerror="document.getElementById('stav').textContent=/^(cs|sk)/.test(navigator.language)?'Mapu se nepodařilo načíst. Zkontroluj připojení a zkus stránku otevřít znovu.':'The map could not be loaded. Check your connection and reload the page.'"></script>
 </body></html>
