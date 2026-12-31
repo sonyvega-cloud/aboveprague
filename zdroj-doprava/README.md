@@ -5,3 +5,5 @@
 - Úplné řády sahají asi dva týdny dopředu. Obnovuje je `.github/workflows/jizdni-rady.yml` v pondělí a ve čtvrtek, jde spustit i ručně.
 - Po konci platnosti mapa odjezdy neukáže a napíše, do kdy řády měla.
 - Přístaviště vyhlídkových lodí a sezónní přívoz P5 jsou ručně v `praha-test/doprava.js` (MOLA).
+- `spoje.bin` nese čísla spojů, podle nich se odjezd ze zastávky spáruje s živým vozem.
+- Živé polohy: `api/polohy.mjs` (funkce Vercelu) stáhne GTFS Realtime z api.golemio.cz (bez klíče), nechá vozy v okolí centra a drží je 10 s. Když zdroj nejde, mapa jede podle řádu a řekne to.
