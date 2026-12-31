@@ -9,10 +9,18 @@
 <div id="scena"></div><div id="stitky"></div>
 <header><h1>Above Prague</h1>
 <div class="box seg" id="rezim"><button data-r="leto" data-t="leto"></button><button data-r="zima" data-t="zima"></button><button data-r="noc" data-t="noc"></button></div>
-<button class="box btn" id="jazyk"></button></header>
-<aside id="panel" class="box" hidden><button id="zav" aria-label="Zavřít">×</button><div id="obsah"></div></aside>
-<nav id="dole"><button class="box btn" id="bPam" data-t="pamatky"></button><button class="box btn" id="bObch" data-t="obchody"></button><button class="box btn" id="bTras" data-t="prochazky"></button><button class="box btn" id="bHled" data-t="hledat"></button><button class="box btn hl" id="bZem"></button></nav>
-<div id="ovl" class="box"><button id="plus" aria-label="Přiblížit">+</button><button id="minus" aria-label="Oddálit">−</button><button id="sever" aria-label="Natočit na sever"><svg viewBox="0 0 24 24"><path d="M12 3l5 9H7z" fill="#d2493b"/><path d="M12 21l5-9H7z" fill="currentColor" opacity=".35"/></svg></button></div>
+<button class="box btn" id="bHled" data-t="hledat"></button><button class="box btn" id="jazyk"></button></header>
+<aside id="panel" class="box" hidden><button id="zav" data-a="zavrit">×</button><div id="obsah"></div></aside>
+<nav id="dole"><div id="vrstvyM" class="box" hidden></div><button class="btn box" id="vrstvyT" aria-expanded="false" aria-controls="vrstvyM"><span data-t="vrstvy"></span><b hidden></b></button><button class="box btn" id="bPam" data-t="pamatky"></button><button class="box btn" id="bObch" data-t="obchody"></button><button class="box btn hl" id="bTras" data-t="prochazky"></button><button class="btn box" id="co"><span data-t="popisky"></span><b id="coP"></b></button><button class="btn box" id="prolet" data-t="prolet"></button><button class="box btn" id="bZem"></button><span id="rada" data-t="rada"></span></nav>
+<div id="ovl" class="box">
+<button id="plus" data-a="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="minus" data-a="minus"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="tocit" data-a="tocit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3.5v4.2h-4.2"/></svg></button>
+<button id="pudorys" data-a="shora" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 8.5C5.5 4.5 9.5 4.5 12 8.5c2.5-4 6.5-4 9.5 0"/><path class="zam" d="M10 15.5v-1.5a2 2 0 0 1 4 0v1.5"/><path class="odem" d="M14 15.5v-1.5a2 2 0 0 1 4 0"/><rect x="8" y="15.5" width="8" height="5.5" rx="1.5" fill="currentColor"/></svg></button>
+<button id="celek" data-a="celek"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
+<button id="klav" data-a="zkr"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12.5" rx="3"/><path d="M6.5 10.5h.01M10.2 10.5h.01M13.8 10.5h.01M17.5 10.5h.01M8 14.5h8"/></svg></button></div>
+<button class="btn box" id="telB" hidden></button>
+<dialog id="zkr" aria-labelledby="zkrN"><div id="zkrV"><h2 id="zkrN"></h2><button id="zkrZ" data-a="zavrit">×</button><div id="zkrL"></div></div></dialog>
 <div id="kde" class="box" hidden></div>
 <div id="packa" hidden><i></i></div>
 <div id="prehr" class="box" hidden></div>
