@@ -16,7 +16,7 @@ h1{font-size:clamp(26px,4.4vw,46px);font-weight:800;color:var(--on);margin-right
 #dole{position:fixed;left:18px;bottom:18px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 100px)}
 #ovl{position:fixed;right:18px;bottom:44px;display:grid;padding:4px}#ovl button{width:46px;height:46px;border-radius:18px;display:grid;place-items:center}#ovl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#pudorys svg path,#pudorys svg rect{stroke-width:2.2}#pudorys .zam,#pudorys[aria-pressed=true] .odem{display:none}#pudorys[aria-pressed=true] .zam{display:inline}
 #zdr{position:fixed;right:18px;bottom:8px;font-size:13px;color:var(--on);padding:4px 0;text-decoration:underline;text-shadow:0 0 6px var(--s2)}.noc #zdr{text-shadow:none}
-#panel{position:fixed;left:18px;top:92px;width:356px;max-height:calc(100% - 190px);overflow:auto;padding:20px;border-radius:26px}
+#panel{position:fixed;left:18px;top:92px;width:356px;max-height:calc(100% - 138px - var(--dole,52px));overflow:auto;padding:20px;border-radius:26px}
 #panel h2{font-size:29px;font-weight:800;padding-right:44px}#panel h3{font-size:20px;margin:16px 0 4px}#panel p{margin:10px 0 0}
 #zav{position:sticky;float:right;top:-10px;margin:-10px -10px 0 0;width:44px;height:44px;border-radius:50%;font-size:25px;background:var(--card);z-index:1}#zav:hover{background:var(--soft)}
 .mal{font-size:14px;opacity:.85}a{color:inherit}
@@ -47,3 +47,7 @@ body.zem #ovl,body.zem #prolet,body.zem #rada{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #pravy.spicka::after{content:"";position:absolute;left:50%;bottom:-7px;width:16px;height:16px;margin-left:-8px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
+/* doprava */
+.lin{flex:none;display:inline-grid;place-items:center;min-width:34px;height:26px;padding:0 7px;border-radius:8px;font:800 15px/1 Nunito,sans-serif}.linN .lin{height:34px;min-width:40px;font-size:20px;vertical-align:3px}
+.odj>span{flex:1;min-width:0}.odj .za{white-space:nowrap;font-size:16px}
+.linky{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}.linky .lin{min-width:44px;height:44px;border-radius:14px;font-size:17px}
