@@ -45,3 +45,5 @@ body.zem #ovl,body.zem #prolet,body.zem #rada{display:none}
 @media(max-width:700px){header{top:10px;left:12px;right:12px;gap:8px}h1{font-size:28px}#dole{left:10px;bottom:30px;max-width:calc(100% - 78px);gap:6px}.btn{min-height:46px;padding:0 14px;font-size:15px}#ovl{right:10px}#zdr{right:auto;left:14px;bottom:1px;font-size:12px}#ovl{bottom:34px}
 #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:50%;z-index:5}#kde{top:66px;font-size:15px}#prehr{bottom:88px;left:10px;right:10px;transform:none;max-width:none;padding:8px}#prehr span{width:100%;text-align:center;margin:0}#prehr button{padding:0 12px;font-size:15px}body.zem #dole{max-width:calc(100% - 20px)}#packa{bottom:96px;left:16px}#telB{right:10px;bottom:88px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#pravy.spicka::after{content:"";position:absolute;left:50%;bottom:-7px;width:16px;height:16px;margin-left:-8px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
