@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><base href="/praha-test/"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Above Prague</title>
+<meta name="description" content="Above Prague, hravý 3D průvodce centrem Prahy: památky, obchody, procházky a pohled ze země.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styl.css">
+</head><body class="leto">
+<div id="scena"></div><div id="stitky"></div>
+<header><h1>Above Prague</h1>
+<div class="box seg" id="rezim"><button data-r="leto" data-t="leto"></button><button data-r="zima" data-t="zima"></button><button data-r="noc" data-t="noc"></button></div>
+<button class="box btn" id="jazyk"></button></header>
+<aside id="panel" class="box" hidden><button id="zav" aria-label="Zavřít">×</button><div id="obsah"></div></aside>
+<nav id="dole"><button class="box btn" id="bPam" data-t="pamatky"></button><button class="box btn" id="bObch" data-t="obchody"></button><button class="box btn" id="bTras" data-t="prochazky"></button><button class="box btn" id="bHled" data-t="hledat"></button><button class="box btn hl" id="bZem"></button></nav>
+<div id="ovl" class="box"><button id="plus" aria-label="Přiblížit">+</button><button id="minus" aria-label="Oddálit">−</button><button id="sever" aria-label="Natočit na sever"><svg viewBox="0 0 24 24"><path d="M12 3l5 9H7z" fill="#d2493b"/><path d="M12 21l5-9H7z" fill="currentColor" opacity=".35"/></svg></button></div>
+<div id="kde" class="box" hidden></div>
+<div id="packa" hidden><i></i></div>
+<div id="prehr" class="box" hidden></div>
+<button id="zdr"></button>
+<div id="nacitam"><b>Above Prague</b><div><i></i></div><span id="stav"></span></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+<script type="module" src="praha.js"></script>
+</body></html>
