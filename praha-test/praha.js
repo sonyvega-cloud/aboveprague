@@ -8,6 +8,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { doprava, zastavky, T_DOP, KAT_DOP, IK_DOP } from './doprava.js';
 import { pripojAkce } from './akce.js';
+import { modely } from './budovy/modely.js';
 
 // ---------- pomůcky ----------
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -159,6 +160,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.
   // ---------- štítky ----------
   const S = $('stitky'), PO = ['vit', 'most', 'radnice', 'petrin', 'nd', 'muzeum', 'petrpavel', 'tancici', 'zizkov', 'mikulas', 'tyn', 'strahov', 'prasna', 'loreta', 'metronom', 'staronova', 'vitkov', 'anna', 'rudolfinum', 'ludmila', 'emauzy', 'klementinum', 'kampa', 'valdstejn', 'vaclav', 'nadrazi', 'lennon', 'anezka'];
   const pam = PR.pamatky.map(p => { const e = el('button', 'st'); e.append(ikona('pam', '#d2493b'), p.n = el('span')); e.p = p; e.onclick = () => ukazPam(p); S.append(e); return Object.assign(p, { e, y: p.y - H0, v: new THREE.Vector3, po: PO.indexOf(p.id) < 0 ? 99 : PO.indexOf(p.id) }) }).sort((a, b) => a.po - b.po);
+  // význačné budovy (budovy/, dělá je kolega): zdálky jednoduché, podrobné jen v načtených dlaždicích
+  const budovy = modely({ THREE, svet, pam, chod, zem, znovu, lesy, U, r });
   const zap = new Set; let dop = null; const NK = ['k', 'n', 'x', 'z', 'y', 'ad', 'hod', 'web', 'fx', 'fz', 'an', 'dr'], mis = PR.mista.map(a => { const o = {}; NK.forEach((k, i) => o[k] = a[i]); o.y -= H0; return o }).concat(zastavky(dopD, zap, chod, PR.mhd, () => zemR));
   const kruh = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 30, 0, 7); g.fill(); g.globalCompositeOperation = 'source-atop'; g.strokeStyle = 'rgba(255,255,255,1)'; return new THREE.CanvasTexture(c) })();
   const tM = new THREE.PointsMaterial({ size: 11, sizeAttenuation: false, vertexColors: true, map: kruh, alphaTest: .5, depthTest: false, fog: false }), tO = new THREE.PointsMaterial({ size: 15, sizeAttenuation: false, color: '#fff', map: kruh, alphaTest: .5, depthTest: false, fog: false }); let body = null, akt = [];
@@ -389,7 +392,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.
     if (Math.abs(posO.x - cilO.x) + Math.abs(posO.y - cilO.y) > 1e-4) { const v = klid ? 1 : 1 - Math.exp(-dt * 5); for (const q of ['x', 'y']) { posO[q] += (cilO[q] - posO[q]) * v; if (Math.abs(cilO[q] - posO[q]) < 4e-4) posO[q] = cilO[q] } cam.setViewOffset(innerWidth, innerHeight, posO.x * innerWidth, posO.y * innerHeight, innerWidth, innerHeight); znovu() }
     if (okruh >= 0 && !let_) { casO += dt; if (casO > 6.5 && !klid) dalsi() }
     if (!zemR) { klavKrok(dt); if (!let_) { ov.update(dt); const c = ov.target, a = clamp(c.x, -SX / 2, SX / 2) - c.x, b = clamp(c.z, -SZ / 2, SZ / 2) - c.z, h = Math.max(0, zem(c.x + a, c.z + b) * vy - 12 - c.y); if (a || b || h) { c.x += a; c.z += b; c.y += h; cam.position.x += a; cam.position.z += b; cam.position.y += h; znovu() } } const g = zem(cam.position.x, cam.position.z) * vy + 12; if (cam.position.y < g) cam.position.y = g } else { lampy(); stity(); kde() }
-    if (now > dal) { dal = now + 250; dlazdice(); najdiPrek() } if (!kresli) return; kresli--; const dd = cam.position.distanceTo(ov.target); if (zemR) stin(cam.position, mobil ? 130 : 190); else stin(ov.target, clamp(dd * .95, 150, 3400)); cara.material.depthTest = zemR; dop?.krok(zemR); bodP.visible = !!poloha?.na && !zemR; r.render(sc, cam); stitky(); sn++ });
+    if (now > dal) { dal = now + 250; dlazdice(); budovy.obnov(new Set(D.filter(d => d.stav === 2).map(d => d.i))); najdiPrek() } if (!kresli) return; kresli--; const dd = cam.position.distanceTo(ov.target); if (zemR) stin(cam.position, mobil ? 130 : 190); else stin(ov.target, clamp(dd * .95, 150, 3400)); cara.material.depthTest = zemR; dop?.krok(zemR); bodP.visible = !!poloha?.na && !zemR; r.render(sc, cam); stitky(); sn++ });
   r.compile(sc, cam); pokrok(100); $('nacitam').style.opacity = 0; setTimeout(() => $('nacitam').remove(), 650); okraje(); setTimeout(() => steny().catch(() => { }), 3000);
   // ---------- Kolem mě: převzaté z mapy Nad Šumavou, poloha neopouští zařízení ----------
   let hlidac = null, kolStav = '', kolCh = false, kolZ = 0, kolOd = null;
