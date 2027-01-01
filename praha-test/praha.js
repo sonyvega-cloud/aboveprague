@@ -19,6 +19,7 @@ import { tunel } from './tunel.js';
 import { koleje } from './koleje.js';
 import { praha } from './hodiny.js';
 import { zivot, cifernik } from './zivot/zivot.js';
+import { OKNA_V_DALI, MOSTY_A_HRAD, vodaF, vlny } from './nocvoda.js';
 import { vyskaN, zedN } from './zivot/chuze.js';
 
 // ---------- pomůcky ----------
@@ -106,12 +107,13 @@ async function start() {
   // stíny mraků plující po městě; wG je poloha v mapě, wP jen v rámci dlaždice
   const stMr = `float stinM(vec2 g,vec2 o){g=(g-o)/300.;return smoothstep(.05,.55,sin(g.x+sin(g.y*.71)*1.3)*sin(g.y*1.13+sin(g.x*.83)*1.5));}\n`;
   const svitM = `if(noc>.01&&abs(gn.y)>.95)totalEmissiveRadiance+=noc*texture2D(lampT,MP/vec2(${SX},${SZ})+.5).g*vec3(1.,.6,.24)*.6;`; // totéž na mostovkách
-  const matZem = msk => { const m = new THREE.MeshStandardMaterial({ roughness: 1 }); m.onBeforeCompile = q => { Object.assign(q.uniforms, U, { msk: { value: msk } }); q.vertexShader = 'varying vec2 mU,wG;varying vec3 wP;\n' + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmU=uv;wP=position;wG=(modelMatrix*vec4(position,1.)).xz;'); q.fragmentShader = stMr + 'uniform float stM;uniform vec2 posS;varying vec2 mU,wG;varying vec3 wP;uniform sampler2D msk,lampT;uniform float mokro,kape,casV;uniform vec3 cN;uniform vec3 cZ,cS,cG,cV;uniform float noc;\n' + q.fragmentShader.replace('#include <color_fragment>', `
+  const matZem = msk => { const m = new THREE.MeshStandardMaterial({ roughness: 1 }); m.onBeforeCompile = q => { Object.assign(q.uniforms, U, { msk: { value: msk } }); q.vertexShader = 'varying vec2 mU,wG;varying vec3 wP;\n' + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmU=uv;wP=position;wG=(modelMatrix*vec4(position,1.)).xz;'); q.fragmentShader = stMr + 'uniform float stM;uniform vec2 posS;varying vec2 mU,wG;varying vec3 wP;uniform sampler2D msk,lampT,vseT;uniform float mokro,kape,casV;uniform vec3 cN;uniform vec3 cZ,cS,cG,cV;uniform float noc;\n' + q.fragmentShader.replace('#include <color_fragment>', `
 vec3 mk=texture2D(msk,mU).rgb;vec2 kk=wP.xz*3.;float ka=max(fwidth(kk.x),fwidth(kk.y)),kd=clamp(1.-ka*2.2,0.,1.);
 vec2 kf=fract(vec2(kk.x+floor(kk.y)*.5,kk.y));float sp=smoothstep(0.,.12+ka,min(min(kf.x,1.-kf.x),min(kf.y,1.-kf.y)));float kn=fract(sin(dot(floor(vec2(kk.x+floor(kk.y)*.5,kk.y)),vec2(12.9,78.2)))*43758.5);
 float tr=fract(sin(dot(floor(wP.xz*7.),vec2(26.7,61.3)))*9187.3);
 vec3 dl=cZ*(1.-kd*(.16*(1.-sp)+.09*kn));vec3 si=cS*(1.-kd*(.12*(1.-sp)+.06*kn));
 diffuseColor.rgb=mix(mix(mix(dl,si,smoothstep(.35,.65,mk.r))*(1.-.3*mokro),cG*(1.-kd*.16*tr),smoothstep(.35,.65,mk.g)),cV,smoothstep(.35,.65,mk.b))*(stM>0.?1.-stM*stinM(wG,posS):1.);`).replace('#include <emissivemap_fragment>', `
+${vodaF(SX, SZ, TL * NTX, TL * NTZ)}
 // v noci teplé kaluže světla od lamp, jen podél skutečných ulic (lampT)
 totalEmissiveRadiance+=noc*texture2D(lampT,wG/vec2(${SX},${SZ})+.5).r*mix(1.,.35,smoothstep(.35,.65,mk.g))*(1.-smoothstep(.35,.65,mk.b))*vec3(1.,.6,.24)*.6*(1.+.7*mokro);
 // mokrá dlažba se leskne barvou oblohy, v loužích víc, a při dešti po nich běhají kroužky
@@ -121,10 +123,11 @@ float bk=1.-smoothstep(12.,45.,vd);if(kape>.02&&bk>0.)for(int i=0;i<2;i++){vec2 
 totalEmissiveRadiance+=mokro*pv*cN*((.05+.38*fr)*(.45+.9*lo)+kr*bk*.3);}`) }; return m };
   const domM = blizko => { const m = new THREE.MeshStandardMaterial({ flatShading: true, roughness: .9, side: 2 }); m.onBeforeCompile = q => { Object.assign(q.uniforms, U);
     q.vertexShader = 'attribute vec4 barva;attribute float hb;' + (blizko ? 'attribute float okno;' : '') + 'varying vec4 vB;varying vec3 wP;varying vec2 wG;varying float vH,vO;\n' + q.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\nvB=barva;wP=vec3(position.x*.02,position.y*.01,position.z*.02);wG=(modelMatrix*vec4(position,1.)).xz;vH=hb*.1;vO=${blizko ? 'okno*.01' : '0.'};`);
-    q.fragmentShader = stMr + 'varying vec4 vB;varying vec3 wP;varying vec2 wG;varying float vH,vO;uniform vec2 posS;uniform sampler2D lampT;uniform float noc,zima,zhas,mokro,stM;\n' + q.fragmentShader.replace('#include <color_fragment>', `
+    q.fragmentShader = stMr + 'varying vec4 vB;varying vec3 wP;varying vec2 wG;varying float vH,vO;uniform vec2 posS;uniform sampler2D lampT,vseT;uniform float noc,zima,zhas,mokro,stM;\n' + q.fragmentShader.replace('#include <color_fragment>', `
 vec3 bc=pow(vB.rgb,vec3(2.2));float fl=floor(vB.a*255.+.5);vec3 gn=normalize(cross(dFdx(wP),dFdy(wP)));
 if((fl==1.||fl==3.)&&zima>0.&&abs(gn.y)>.12){float sm=.5+.25*sin(wG.x*.9+sin(wG.y*.7))+.25*sin(wG.y*1.1+sin(wG.x*.5)*1.6);bc=mix(bc,vec3(.89,.93,.97),smoothstep(sm-.18,sm+.18,zima*1.36-.18));}diffuseColor.rgb=bc*(1.-.16*mokro)*(stM>0.?1.-stM*stinM(wG,posS):1.);${blizko ? `if(fl==3.){vec2 kk=wP.xz*3.;float ka=max(fwidth(kk.x),fwidth(kk.y)),kd=clamp(1.-ka*2.2,0.,1.);vec2 kf=fract(vec2(kk.x+floor(kk.y)*.5,kk.y));float sp=smoothstep(0.,.12+ka,min(min(kf.x,1.-kf.x),min(kf.y,1.-kf.y)));diffuseColor.rgb*=1.-kd*(.16*(1.-sp)+.09*fract(sin(dot(floor(vec2(kk.x+floor(kk.y)*.5,kk.y)),vec2(12.9,78.2)))*43758.5));}` : ''}`).replace('#include <emissivemap_fragment>', `
 ${svitM.replace('MP', 'wG')}
+${MOSTY_A_HRAD(SX, SZ, TL * NTX, TL * NTZ)}
 if(fl==0.&&abs(gn.y)<.2&&vH>.05){vec2 tt=normalize(vec2(-gn.z,gn.x));
 float hx=${blizko ? 'vO' : 'dot(wP.xz,tt)/3.4'},je=${blizko ? 'step(.99,vO)' : '1.'};
 float px=${blizko ? '4.2' : '3.4'},hy=(vH-${blizko ? 'px' : '0.'})/3.4;vec2 w=vec2(hx,hy),f=fract(w),id=floor(w);float aa=max(fwidth(w.x),.0001)+max(fwidth(w.y),.0001),kd=clamp(1.4-aa*1.6,0.,1.)*je;
@@ -133,7 +136,7 @@ ${blizko ? `float bl=clamp(1.-aa*14.,0.,1.);float ram=smoothstep(.24,.24+aa,f.x)
 diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb*1.22+.05,vec3(1.)),ram);float pr=max(smoothstep(.022+aa*.5,.022,abs(f.x-.5)),smoothstep(.018+aa*.5,.018,abs(f.y-.58)))*bl;o*=1.-pr*.85;
 float rim=smoothstep(.05,.02,abs(vH-4.))*bl;diffuseColor.rgb*=1.-.22*rim;diffuseColor.rgb*=1.-.13*smoothstep(.9,.86,vH)*bl;
 if(hy<0.&&vO>.99){float dv=step(.72,h),lo=mix(.14,.3,dv),v0=mix(.75,.05,dv),v1=mix(3.1,2.7,dv);float s=smoothstep(lo,lo+aa,f.x)*smoothstep(1.-lo,1.-lo-aa,f.x)*smoothstep(v0,v0+aa*3.,vH)*smoothstep(v1,v1-aa*3.,vH)*clamp(1.4-aa*3.,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.12,.17,.19),vec3(.16,.07,.035),dv),s*.86*(1.-noc*.4*(1.-dv)));totalEmissiveRadiance+=noc*s*(1.-dv)*step(zhas-.2,h)*vec3(1.,.62,.26)*(.55+.35*smoothstep(3.1,.8,vH));o=0.;}` : ''}
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.5*f.y+.12*h,bl)' : '1.'},o*.75*(1.-noc));totalEmissiveRadiance+=noc*(1.-clamp(1.4-aa*1.6,0.,1.))*step(0.,hy)*(1.-zhas)*vec3(1.,.66,.28)*.3;totalEmissiveRadiance+=noc*o*step(zhas,h)*vec3(1.,.66,.28)*${blizko ? 'mix(1.5,.62+.3*fract(h*7.3),bl)' : '1.5'};}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.5*f.y+.12*h,bl)' : '1.'},o*.75*(1.-noc));${OKNA_V_DALI}totalEmissiveRadiance+=noc*o*step(zhas,h)*vec3(1.,.66,.28)*${blizko ? 'mix(1.5,.62+.3*fract(h*7.3),bl)' : '1.5'};}
 #include <emissivemap_fragment>`) }; m.customProgramCacheKey = () => 'dum' + blizko; return m };
   const mBl = domM(true), mDa = domM(false), stred = i => [(i % NTX + .5) * TL - SX / 2, ((i / NTX | 0) + .5) * TL - SZ / 2];
 
@@ -147,7 +150,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.
     const z0 = p.length / 3; for (const [a, b] of okr) { bod(a, b, 5); const q = (b * N1 + a) * 3; nn.push(nn[q], nn[q + 1], nn[q + 2]) } for (let s = 0; s < okr.length - 1; s++) { const A = okr[s][1] * N1 + okr[s][0], B = okr[s + 1][1] * N1 + okr[s + 1][0]; I.push(A, B, z0 + s, B, z0 + s + 1, z0 + s) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(I); return g };
   const TX = new THREE.TextureLoader(), tex = async u => { const x = await TX.loadAsync(u); x.flipY = false; x.anisotropy = 8; return x };
-  const mV = matZem(await tex('t/vse.webp')), D = [];
+  const vseT = await tex('t/vse.webp'); U.vseT = { value: vseT }; const mV = matZem(vseT), D = [];
   { // bok makety
     const b = [], o = [], q = []; for (let i = 0; i < GX; i += 4)q.push([i, 0]); for (let j = 0; j < GZ; j += 4)q.push([GX - 1, j]); for (let i = GX - 1; i >= 0; i -= 4)q.push([i, GZ - 1]); for (let j = GZ - 1; j >= 0; j -= 4)q.push([0, j]); q.push([0, 0]); q.forEach(([i, j]) => { const x = i * 4 - SX / 2, z = j * 4 - SZ / 2; b.push(x, H[j * GX + i], z, x, -45, z) }); for (let i = 0; i < q.length - 1; i++)o.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b, 3)); g.setIndex(o); g.computeVertexNormals(); svet.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#b99a72', roughness: 1, side: 2 }))) }
@@ -219,6 +222,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.
   const budovy = modely({ THREE, svet, pam, chod, zem, znovu, lesy, U, r });
   { const m = budovy.V[0]?.dal.material, pred = m?.onBeforeCompile; if (pred) m.onBeforeCompile = q => { pred(q); q.uniforms.lampT = U.lampT; q.fragmentShader = 'uniform sampler2D lampT;\n' + q.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + svitM.replace('MP', 'wP.xz')) } }
   // lampy na mostech: sloupy jen tam, kde je nemá model mostu, světlo nad každou
+  const reka = vlny({ THREE, cam, obr: vseT.image, SX, SZ, TX: TL * NTX, TZ: TL * NTZ, hladina: () => zem(-330, 300) * svet.scale.y, znovu, klid, mobil });
   let mostSvit = null; if (moL.length) { const S = moL.filter(l => l[4]), v = l => l[3] - l[2], G0 = [new THREE.CylinderGeometry(.07, .12, 1, 6).translate(0, .5, 0), new THREE.ConeGeometry(.45, .04, 6).translate(0, 1.02, 0)], a = new THREE.InstancedMesh(mergeGeometries(G0), lamT, S.length), b = new THREE.InstancedMesh(new THREE.CylinderGeometry(.36, .22, .6, 6), lamS, S.length);
     S.forEach((l, i) => { a.setMatrixAt(i, mt.makeScale(1, v(l), 1).setPosition(l[0], l[2], l[1])); b.setMatrixAt(i, mt.makeTranslation(l[0], l[3] - .2, l[1])) }); a.frustumCulled = b.frustumCulled = false; svet.add(a, b);
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,236,190,1)'); q.addColorStop(.22, 'rgba(255,205,120,.75)'); q.addColorStop(.55, 'rgba(255,170,80,.2)'); q.addColorStop(1, 'rgba(255,160,70,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
@@ -484,7 +488,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.
     if (Math.abs(posO.x - cilO.x) + Math.abs(posO.y - cilO.y) > 1e-4) { const v = klid ? 1 : 1 - Math.exp(-dt * 5); for (const q of ['x', 'y']) { posO[q] += (cilO[q] - posO[q]) * v; if (Math.abs(cilO[q] - posO[q]) < 4e-4) posO[q] = cilO[q] } cam.setViewOffset(innerWidth, innerHeight, posO.x * innerWidth, posO.y * innerHeight, innerWidth, innerHeight); znovu() }
     if (okruh >= 0 && !let_) { casO += dt; if (casO > 6.5 && !klid) dalsi() }
     if (!zemR) { klavKrok(dt); if (!let_) { ov.update(dt); const c = ov.target, a = clamp(c.x, -SX / 2, SX / 2) - c.x, b = clamp(c.z, -SZ / 2, SZ / 2) - c.z, h = Math.max(0, zem(c.x + a, c.z + b) * vy - 12 - c.y); if (a || b || h) { c.x += a; c.z += b; c.y += h; cam.position.x += a; cam.position.z += b; cam.position.y += h; znovu() } } const g = zem(cam.position.x, cam.position.z) * vy + 12; if (cam.position.y < g) cam.position.y = g } else { if (rychl < 9 || now - stTed > 700) { stTed = now; lampy(); stity() } kde() }
-    poc.tik(dt, now); U.casV.value = klid ? 0 : now / 1000 % 3600; dop?.tik(dt); met?.tik(dt); ziv.tik(now, dtS); if (now > dal) { dal = now + 250; dlazdice(); const bl = new Set(D.filter(d => d.stav === 2).map(d => d.i)); budovy.obnov(bl); ziv.obnov(bl); najdiPrek() } if (!kresli) return; kresli--; const dd = cam.position.distanceTo(ov.target); if (zemR) stin(cam.position, mobil ? 130 : 190); else stin(ov.target, clamp(dd * .95, 150, 3400)); cara.material.depthTest = zemR; dop?.krok(zemR); poc.kresli(now, nal.oi); bodP.visible = !!poloha?.na && !zemR; r.render(sc, cam); met?.kresli(); stitky(); sn++ });
+    poc.tik(dt, now); U.casV.value = klid ? 0 : now / 1000 % 3600; reka.tik(now); dop?.tik(dt); met?.tik(dt); ziv.tik(now, dtS); if (now > dal) { dal = now + 250; dlazdice(); const bl = new Set(D.filter(d => d.stav === 2).map(d => d.i)); budovy.obnov(bl); ziv.obnov(bl); najdiPrek() } if (!kresli) return; kresli--; const dd = cam.position.distanceTo(ov.target); if (zemR) stin(cam.position, mobil ? 130 : 190); else stin(ov.target, clamp(dd * .95, 150, 3400)); cara.material.depthTest = zemR; dop?.krok(zemR); poc.kresli(now, nal.oi); bodP.visible = !!poloha?.na && !zemR; r.render(sc, cam); met?.kresli(); stitky(); sn++ });
   r.compile(sc, cam); pokrok(100); $('nacitam').style.opacity = 0; setTimeout(() => $('nacitam').remove(), 650); okraje(); setTimeout(() => Promise.resolve(steny(true)).catch(() => { }), 3000);
   // ---------- Kolem mě: převzaté z mapy Nad Šumavou, poloha neopouští zařízení ----------
   let hlidac = null, kolStav = '', kolCh = false, kolZ = 0, kolOd = null;
