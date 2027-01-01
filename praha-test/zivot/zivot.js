@@ -4,6 +4,10 @@ import { Dily, material } from '../budovy/dily.js';
 import { praha } from '../hodiny.js';
 import { FIGURKY } from './figurky.js';
 import { LODE } from './lode.js';
+import { zvuk } from './zvuk.js';
+import { NAPLAVKY, ZAHRADKY, TRH } from './naplavky.js';
+import { PRIVOZY, PRISTAVISTE, polohaPrivozu } from './privozy.js';
+import { naBrehu } from './chuze.js';
 const R = Math.PI / 180, { floor, hypot, sin, cos, min, max, atan2 } = Math, hladce = f => f * f * (3 - 2 * f), usek = (t, a, b) => hladce(min(1, max(0, (t - a) / (b - a))));
 // průběh tam a zpět 0..1..0 za jednu periodu; stoj = jaký díl periody se stojí
 const prubeh = (t, p) => { const f = ((t / p.s + (p.faze || 0)) % 1 + 1) % 1, k = (1 - (p.stoj || 0)) / 2, st = (p.stoj || 0) / 2; return f < st ? 0 : f < st + k ? hladce((f - st) / k) : f < 2 * st + k ? 1 : 1 - hladce((f - 2 * st - k) / k) };
@@ -11,8 +15,8 @@ const prubeh = (t, p) => { const f = ((t / p.s + (p.faze || 0)) % 1 + 1) % 1, k 
 const VEZ = { 'zvon-vit': 'vit', 'zvon-tyn': 'tyn', 'zvon-mikulas': 'mikulas', 'zvon-loreta': 'loreta', 'zvon-jindrisska': 'jindrisska' }, ZVONI = 42;
 const SHORA = 2.5; // shora by lidé ve skutečné velikosti nebyli vidět
 const VE_DNE = new Set(['malir', 'bubliny', 'slapadlo', 'skejtaci', 'drak', 'zamilovani']), ZA_SUCHA = VE_DNE;
-// cyklistka jezdí po náplavce tam a zpět, body jsou ověřené proti zdem a terénu
-const CESTA = [[-241, 958], [-241, 1020], [-239, 1040], [-236.8, 1062], [-234.5, 1085], [-234, 1112]];
+// cyklistka jezdí po náplavce tam a zpět, mezi lavičkami u vody a schody u zdi
+const CESTA = Array.from({ length: 25 }, (_, i) => { const q = naBrehu('rasin-sever', 786 + i * 10, 4); return [q.x, q.z] });
 
 // ---------- orloj: apoštolové chodí každou celou od 9 do 23 (prague.eu) ----------
 export const KONEC = 37;
@@ -29,7 +33,11 @@ export const cifernik = (g, h) => { const kr = (q, b) => { g.fillStyle = b; g.be
 export function zivot({ THREE, svet, cam, U, r, chod, znovu, klid, mobil, pod, budovy, zemR, obdobi, noc, zed, hodiny }) {
   const m = material(THREE, U), koule = new THREE.Sphere, fr = new THREE.Frustum, mat = new THREE.Matrix4, SX = 5571.7158, SZ = 5005.35;
   const V = FIGURKY.map(f => ({ f, x: f.x, z: f.z, y: f.y ?? null, g: null, D: null, ziva: false, smer: f.id === 'cyklistka' ? f.uhel : null })), orl = V.find(v => v.f.id === 'orloj'), ZV = V.filter(v => VEZ[v.f.id]); for (const v of ZV) v.vez = budovy.V.find(q => q.b.id === VEZ[v.f.id]);
-  const L = LODE.map(b => ({ b, t: floor((b.x + SX / 2) / 500) + 12 * floor((b.z + SZ / 2) / 500), dal: null, bl: null, akt: null }));
+  const pevne = b => ({ b, t: floor((b.x + SX / 2) / 500) + 12 * floor((b.z + SZ / 2) / 500), dal: null, bl: null, akt: null }), L = LODE.map(pevne), B = [...L, ...[...NAPLAVKY, ...PRISTAVISTE, ...ZAHRADKY, TRH].map(pevne)];
+  // trhy jsou v mapě v sobotu od 8 do 14 hodin
+  const trh = () => { const t = new Date(hodiny()); return t.getUTCDay() === 6 && t.getUTCHours() >= 8 && t.getUTCHours() < 14 }, plati = (b, o) => (!b.obdobi || b.obdobi.includes(o)) && (b.den !== 'sobota' || trh());
+  const P = PRIVOZY.map(b => ({ b, g: null, bl: null, dal: null, ziva: false, ...polohaPrivozu(b, 0) }));
+  const plav = (p, t) => { const q = polohaPrivozu(p.b, t); p.x = q.x; p.z = q.z; p.smer = q.uhel; p.g.position.set(q.x, q.y, q.z); p.g.rotation.set(q.naklon * R, -q.uhel * R, 0, 'YXZ') };
   let cas = 0, posl = 0, pohled = null, dotek = performance.now(), ema = 16, spi = 0, demo = null, minuta = -1, ruka = null, zkus = false, stiny = false, lodZ = null;
   for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(e, () => { dotek = performance.now() }, { passive: true, capture: true });
 
@@ -41,11 +49,16 @@ export function zivot({ THREE, svet, cam, U, r, chod, znovu, klid, mobil, pod, b
     poza(v, 0); svet.add(g) };
   const vel = v => { const k = v.f.pevne || zemR() ? 1 : SHORA; v.g.scale.set(k, v.f.pevne ? 1 : k / svet.scale.y, k); v.k = k };
   const bM = new THREE.Matrix4, bP = new THREE.Vector3, bQ = new THREE.Quaternion, bS = new THREE.Vector3;
+  // úder padne v krajní poloze houpání; zvuk má jen to, co si člověk sám pustil, celé hodiny jsou potichu
+  const zv = zvuk();
+  const zni = (v, t, sl) => { for (const [i, p] of v.f.pohyb.entries()) { if (!/^zvon/.test(p.dil)) continue; const n = floor(2 * (t / p.s + (p.faze || 0))), b = (v.takt ??= {})[i]; v.takt[i] = n; if (b != null && n === b + 1 && sl > .25) zv.zvon(v.f.id, p.dil, sl) } };
+  const zniO = T => { const n = T >= 1 && T < 30 ? floor(T / .9) : -1; if (n > 0 && n !== orl.takt) zv.smrtka(); orl.takt = n; const k = T >= 32.2 && T < 35; if (k && !orl.krak) zv.kohout(); orl.krak = k };
   // jak silně se zvon houpe, 0 až 1: na přání z tlačítka, jinak v celou od 7 do 22 hodin
   const nahlas = s => usek(s, 0, 4) - usek(s, ZVONI - 9, ZVONI);
   const sila = v => { if (v.chci != null) { const s = (performance.now() - v.chci) / 1000; if (s < ZVONI) return max(1e-4, nahlas(s)); v.chci = null } if (klid) return 0; const d = new Date(Date.now() + Z.posunO), t = new Date(praha(d)), h = t.getUTCHours(), s = t.getUTCMinutes() * 60 + d.getSeconds(); return h >= 7 && h <= 22 && s < ZVONI ? max(1e-4, nahlas(s)) : 0 };
   function poza(v, t, sl = v.vez ? sila(v) : 1) {
     const { f, D } = v, jeO = v === orl, T = jeO ? casO() : -1, o = jeO ? orlojV(T) : null;
+    if (v.vez && v.chci != null) zni(v, t, sl); if (jeO && demo !== null) zniO(T);
     for (const q of Object.values(D)) { q.rotation.set(0, 0, 0); q.position.copy(q.userData.osa) }
     for (const p of f.pohyb || []) { if (jeO && (!o.hraje || /^(okenko|kolo|kohout)/.test(p.dil)) || f.id === 'cyklistka' && /^kolo/.test(p.dil)) continue; const h = (p.od + (p.do - p.od) * prubeh(t, p)) * sl; if (p.posun) D[p.dil].position[p.osa] += h; else D[p.dil].rotation[p.osa] += (p.osa === 'y' ? -h : h) * R }
     if (jeO) { D.okenko_l.position.z += 1.28 * o.okno; D.okenko_p.position.z -= 1.28 * o.okno; for (const q of ['kolo_l', 'kolo_p']) { D[q].visible = o.okno > 0 || o.kolo % 6 > 0; D[q].rotation.y = o.kolo * 60 * R } D.kohout_kridlo_l.rotation.x = -75 * R * o.mava; D.kohout_kridlo_p.rotation.x = 75 * R * o.mava; D.kohout_hlava.rotation.z = 24 * R * o.kokrha }
@@ -57,27 +70,31 @@ export function zivot({ THREE, svet, cam, U, r, chod, znovu, klid, mobil, pod, b
 
   // vteřiny od začátku představení: buď na přání z tlačítka, nebo podle skutečné celé hodiny
   const casO = () => { if (demo !== null) { const t = (performance.now() - demo) / 1000; if (t < KONEC) return t; demo = null } const t = predstaveni(new Date(Date.now() + Z.posunO)); return t >= 0 && t < KONEC && !klid ? t : -1 };
-  const lod = (b, det) => { const s = new Dily(det); b.stav(s); const o = new THREE.Mesh(s.geom(THREE), m); o.position.set(b.x, 0, b.z); o.rotation.y = -b.uhel * R; o.castShadow = o.receiveShadow = true; o.name = 'lod-' + b.id; return o };
+  const lod = (b, det) => { const s = new Dily(det); b.stav(s); const o = new THREE.Mesh(s.geom(THREE), m); o.position.set(b.x, 0, b.z); o.rotation.y = -(b.uhel || 0) * R; o.castShadow = o.receiveShadow = true; o.name = 'lod-' + b.id; return o };
   const volno = v => { const a = cam.position, d = hypot(v.x - a.x, v.z - a.z); for (let s = 3; s < d - 7; s += 2) if (zed(a.x + (v.x - a.x) * s / d, a.z + (v.z - a.z) * s / d)) return false; return true };
-  const Z = { V, L, posunO: 0, zkus: a => { zkus = a }, zive: () => V.filter(v => v.ziva).map(v => v.f.id), videt: () => V.filter(v => v.g?.visible).map(v => v.f.id), casO, cas: () => cas,
-    pripojRucku: f => { ruka = f }, orloj: () => { demo = performance.now() + 1500; dotek = performance.now(); spi = 0 },
-    ZV, zvon: v => { v.chci = performance.now() + 1200; dotek = performance.now(); spi = 0 },
-    nabidka: () => { const o = obdobi(); return V.filter(v => v !== orl && !v.vez && v.f.id !== 'zamilovani-tresen' && (!v.f.obdobi || v.f.obdobi.includes(o)) && !(noc() && VE_DNE.has(v.f.id)) && !/^straz-p/.test(v.f.id)) },
+  const Z = { V, L, P, trh: () => trh() ? B.at(-1).b : null, posunO: 0, zkus: a => { zkus = a }, zive: () => V.filter(v => v.ziva).map(v => v.f.id), videt: () => V.filter(v => v.g?.visible).map(v => v.f.id), casO, cas: () => cas,
+    pripojRucku: f => { ruka = f }, zvuk: zv, ticho: () => { for (const q of ZV) q.chci = null }, orloj: () => { Z.ticho(); demo = performance.now() + 1500; dotek = performance.now(); spi = 0 },
+    ZV, zvon: v => { Z.ticho(); demo = null; v.takt = null; v.chci = performance.now() + 1200; dotek = performance.now(); spi = 0 },
+    nabidka: () => { const o = obdobi(); return V.filter(v => v !== orl && !v.vez && !v.f.pevne && v.f.id !== 'zamilovani-tresen' && (!v.f.obdobi || v.f.obdobi.includes(o)) && !(noc() && VE_DNE.has(v.f.id)) && !/^straz-p/.test(v.f.id)) },
     // čtyřikrát za vteřinu: co má být vidět, v jaké velikosti a co se smí hýbat
     obnov(dl) {
       const na = zemR(), o = obdobi(), n = noc(), mokro = (U.kape?.value ?? 0) > .3, c = cam.position, vy = svet.scale.y; let z = false; fr.setFromProjectionMatrix(mat.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-      for (const v of V) { const { f } = v, je = v === orl, d = hypot(v.x - c.x, v.z - c.z, na ? 0 : c.y - (v.y ?? 15) * vy), zv = v.vez, lim = zv ? na ? 500 : 900 : je ? na ? 260 : 800 : na ? 220 : 1000, bylo = !!v.g?.visible, ma = (!zv || !zv.dal.visible) && (!f.obdobi || f.obdobi.includes(o)) && !(n && VE_DNE.has(f.id)) && !(mokro && ZA_SUCHA.has(f.id)) && d < lim * (bylo ? 1.1 : 1);
+      for (const v of V) { const { f } = v, je = v === orl, d = hypot(v.x - c.x, v.z - c.z, na ? 0 : c.y - (v.y ?? 15) * vy), zv = v.vez, lim = zv ? na ? 500 : 900 : je ? na ? 260 : 800 : na ? 220 : f.pevne ? 480 : 1000, bylo = !!v.g?.visible, ma = (!zv || !zv.dal.visible) && (!f.obdobi || f.obdobi.includes(o)) && !(n && VE_DNE.has(f.id)) && !(mokro && (ZA_SUCHA.has(f.id) || f.skupina === 'naplavka' && f.pevne)) && d < lim * (bylo ? 1.1 : 1);
         if (ma !== bylo) { if (ma) { if (!v.g) postav(v); v.g.visible = true; vel(v) } else v.g.visible = false; z = true } else if (ma && pohled !== na) vel(v), z = true;
         v.ziva = false; if (zv && v.g && (!ma || d > 560 || !sila(v)) && v.hral) { v.hral = false; poza(v, cas, 0); znovu() } if (!ma || d > (zv ? na ? 320 : 560 : je ? na ? 110 : 420 : na ? 120 : 520)) continue; koule.center.set(v.x, (v.y + (je ? 11 : zv ? 4 : 1.5)) * vy, v.z); koule.radius = (f.id === 'drak' ? 5 : 3) * v.k + (je ? 4 : zv ? 9 : 0); v.ziva = fr.intersectsSphere(koule) && (zv ? sila(v) > 0 : !na || volno(v)) }
-      lodZ = null; for (const q of L) { const a = dl.has(q.t), n = a ? q.bl ??= lod(q.b, true) : q.dal ??= lod(q.b, false); if (n !== q.akt) { if (q.akt) svet.remove(q.akt); svet.add(n); q.akt = n; z = true } if (na && a) { const d = hypot(q.b.x - c.x, q.b.z - c.z); if (d < 140) { koule.center.set(q.b.x, 8, q.b.z); koule.radius = 28; if (fr.intersectsSphere(koule)) (lodZ ??= []).push(q) } } }
+      for (const p of P) { const d = hypot(p.x - c.x, p.z - c.z, na ? 0 : c.y - 8 * vy), je = (!p.b.obdobi || p.b.obdobi.includes(o)) && !n && d < (na ? 900 : 2200), bylo = !!p.g?.visible; if (je && !p.g) { p.g = new THREE.Group(); p.g.name = p.b.id; svet.add(p.g); plav(p, cas) } if (je !== bylo) { if (p.g) p.g.visible = je; z = true } p.ziva = false; if (!je) continue;
+        const bl = d < (na ? 260 : 600); if (bl !== p.blizko) { p.blizko = bl; const k = bl ? 'bl' : 'dal', s = p[k] ?? (() => { const s = new Dily(bl); p.b.stav(s); const q = new THREE.Mesh(s.geom(THREE), m); p.g.add(q); return p[k] = q })(); if (p.bl) p.bl.visible = bl; if (p.dal) p.dal.visible = !bl; s.visible = true; znovu() } koule.center.set(p.x, 9 * vy, p.z); koule.radius = 9; p.ziva = d < (na ? 320 : 900) && fr.intersectsSphere(koule) }
+      // podrobné úseky se staví po jednom, ať se kamera nezadrhne
+      let novy = 1; lodZ = null; for (const q of B) { if (!plati(q.b, o)) { if (q.akt) svet.remove(q.akt), q.akt = null, z = true; continue } const a = dl.has(q.t) && (q.bl || novy-- > 0), n = a ? q.bl ??= lod(q.b, true) : q.dal ??= lod(q.b, false); if (n !== q.akt) { if (q.akt) svet.remove(q.akt); svet.add(n); q.akt = n; z = true } if (na && a && q.b.H) { const d = hypot(q.b.x - c.x, q.b.z - c.z); if (d < 140) { koule.center.set(q.b.x, 8, q.b.z); koule.radius = 28; if (fr.intersectsSphere(koule)) (lodZ ??= []).push(q) } } }
       pohled = na; const mi = floor(hodiny() / 60000); if (ruka && mi !== minuta && (minuta < 0 || orl.g?.visible)) { minuta = mi; ruka(hodiny() / 36e5 % 24); znovu() }
       if (z) { r.shadowMap.needsUpdate = true; znovu() } },
     // každý snímek smyčky; kreslit si řekne jen v taktu, který zařízení zvládá
     tik(now, dt) {
       if (document.hidden || pod()) return; const hraje = orl.ziva && casO() >= 0; if (orl.g && Z.hralo && !hraje) { poza(orl, cas); znovu() } if (hraje !== !!Z.hralo) document.body.classList.toggle('orloj', hraje && zemR()); Z.hralo = hraje;
-      const zvoni = ZV.some(v => v.ziva && v.chci != null), neco = lodZ || V.some(v => v.ziva && v !== orl); if (!hraje && !zvoni && (klid || !neco || now - dotek > (mobil ? 6e4 : 18e4)) || now < spi) { ema = 16; return }
+      const zvoni = ZV.some(v => v.ziva && v.chci != null), neco = lodZ || P.some(p => p.ziva) || V.some(v => v.ziva && v !== orl); if (!hraje && !zvoni && (klid || !neco || now - dotek > (mobil ? 6e4 : 18e4)) || now < spi) { ema = 16; return }
       ema += (min(400, dt * 1000) - ema) * .06; if (!zkus) { if (ema > 130 && !hraje && !zvoni) { spi = now + 2e4; return } }
       const takt = (zemR() ? 33 : 50) * (ema > 45 && !zkus ? 2 : 1); if (now - posl < takt - 5) return; if (!klid) cas += min(.25, (now - posl) / 1000); posl = now;
+      if (!klid) for (const p of P) if (p.ziva) plav(p, cas);
       for (const v of V) if (v.ziva && !(klid && v !== orl && v.chci == null)) { if (v.vez) v.hral = true; poza(v, cas) } if (lodZ && !klid) for (const q of lodZ) { const f = q.b.x; q.akt.position.y = .035 * sin(cas * .9 + f); q.akt.rotation.x = .004 * sin(cas * .7 + f * 2) } znovu(1) } };
   return Z
 }
