@@ -18,7 +18,7 @@ const CENTRA = [
   { n: 'Palladium', r: 95, hod: 'Mo-Su 09:00-21:00', vyj: { '2026-12-31': '09:00-18:00' }, ov: 1, cs: 'Obchody, restaurace a kavárny v pěti patrech na náměstí Republiky.', en: 'Shops, restaurants and cafés on five floors at náměstí Republiky.' },
   { n: 'Nový Smíchov', r: 120, hod: 'Mo-Su 09:00-21:00', ov: 1, web: 'https://novy-smichov.klepierre.cz', cs: 'Velké nákupní centrum u Anděla.', en: 'A large shopping centre at Anděl.' },
   { n: 'Quadrio', r: 60, hod: 'Mo-Sa 08:00-21:00; Su 09:00-21:00', vyj: { '2026-12-31': '07:00-18:00', '2027-01-01': '09:00-23:00' }, ov: 1, cs: 'Galerie nad stanicí metra Národní třída. Za ní stojí otáčivá hlava Franze Kafky.', en: 'A gallery above Národní třída metro station. The rotating head of Franz Kafka stands behind it.' },
-  { n: 'Máj Národní', r: 40, hod: 'Mo-Su 06:30-24:00', ov: 1, cs: 'Obchodní dům z roku 1975, po přestavbě hlavně jídlo a zábava.', en: 'A 1975 department store, now rebuilt mostly for food and entertainment.' },
+  { n: 'Máj Národní', r: 40, vys: 36, hod: 'Mo-Su 06:30-24:00', ov: 1, cs: 'Obchodní dům z roku 1975, po přestavbě hlavně jídlo a zábava.', en: 'A 1975 department store, now rebuilt mostly for food and entertainment.' },
   { n: 'Slovanský dům', r: 55, hod: 'Mo-Su 10:00-20:00', ov: 1, cs: 'Obchody, restaurace a kino v pasáži na Příkopě.', en: 'Shops, restaurants and a cinema in a passage on Na Příkopě.' },
   { n: 'palác Myslbek', j: 'Myslbek', r: 60, hod: 'Mo-Sa 09:00-20:00; Su 10:00-19:00', ov: 1, cs: 'Pasáž mezi ulicí Na Příkopě a Ovocným trhem.', en: 'A passage between Na Příkopě and Ovocný trh.' },
   { n: 'Černá růže', r: 45, hod: 'Mo-Fr 10:00-20:00; Sa 10:00-19:00; Su 11:00-19:00', ov: 1, cs: 'Obchodní pasáž mezi ulicemi Na Příkopě a Panská.', en: 'A shopping passage between Na Příkopě and Panská.' },
@@ -53,8 +53,8 @@ export function podniky(a) {
   const maChut = m => !chut || (m.dr || '').split(/[;,]\s*/).some(q => CHUTE[chut][2].test(q));
   // co pustit na mapu; jiné druhy (sochy, pítka, doprava) filtr nechává být
   const smi0 = m => { if (m === vybM) return true; const j = JIDLO.includes(m.k); if (!j && !OBCHOD.includes(m.k)) return true; return (!j || maChut(m)) && (!jen || st(m)?.s === 'o') };
-  // na mapě by se podniky uvnitř centra kryly v jednom bodě, ukáže se jen ten vybraný
-  const smi = m => m === vybM || !m.uv && smi0(m);
+  // na mapě by se podniky uvnitř centra kryly v jednom bodě, ukáže se jen ten vybraný; obchody uvnitř shora zastoupí samo centrum (jsou v jeho panelu)
+  const smi = (m, zem) => m === vybM || !m.uv && !(m.vc && !zem && zap.has('centrum') && OBCHOD.includes(m.k)) && smi0(m);
 
   // ---------- panely ----------
   const prep = (n, on, f) => { const b = el('button', 'prep', n); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); b.onclick = f; return b };
