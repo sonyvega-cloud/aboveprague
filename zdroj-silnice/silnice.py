@@ -1,4 +1,4 @@
-# Silnice celé Prahy -> praha-test/d/silnice-2/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
+# Silnice celé Prahy -> praha-test/d/silnice-3/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
 # python3 silnice.py <praha-test/d> <domy1m.bin z domy1m.mjs> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy
 # Zdroj OpenStreetMap přes Overture Maps (ODbL). Šířka je podle významu ulice, kde ji OSM zná, tak skutečná; všude se zúží, aby vozovka nelezla do domů.
 # Soubor (gzip): uint32 počet kusů; pak sloupce: druh u8, příznaky u8, půl šířky dm u8, počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
@@ -11,7 +11,7 @@ from shapely import wkb
 from shapely.ops import substring, linemerge
 from scipy.ndimage import distance_transform_edt as edt
 d = sys.argv[1].rstrip('/') + '/'; VYD = sys.argv[3] if len(sys.argv) > 3 else '2026-12-16.0'; KES = os.environ.get('KES', '/tmp/silnice-kes2.pkl')
-M, O = json.load(open(d + 'meta.json')), json.load(open(d + 'okoli3/okoli.json')); SX, SZ, TL = M['SX'], M['SZ'], O['TL']; HX, HZ = SX / 2, SZ / 2
+M, O = json.load(open(d + 'meta.json')), json.load(open((OKOLI := next(d + o for o in ('okoli3/', 'okoli/') if os.path.isdir(d + o))) + 'okoli.json')); SX, SZ, TL = M['SX'], M['SZ'], O['TL']; HX, HZ = SX / 2, SZ / 2
 if not os.path.exists(KES):
     import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs
     b = lambda a: pc.field('bbox', a); s3 = fs.S3FileSystem(anonymous=True, region='us-west-2')
@@ -116,9 +116,53 @@ for a in t:
 print('silnic', len(S), 'známý počet pruhů', zna)
 # protisměrné pásy se nesmí překrývat
 ose = lambda s: s['g'].offset_curve(s['off']) if abs(s['off']) > .2 and s['g'].length > 2 else s['g']
+# účelová cesta má v OSM osu těsně u pilíře Lanového mostu: (x, z pilíře, jak daleko má osa vést)
+for x, z, r in ((6385, 2396, 5.5),):
+    for s in S:
+        if s['tr'] < 2 and s['g'].distance(shapely.Point(x, z)) < r:
+            c = [(a, b) if (D := math.hypot(a - x, b - z)) >= r else (x + (a - x) / D * r, z + (b - z) / D * r) for a, b in s['g'].coords]; l = s['g'].length; s['g'] = shapely.LineString(c); l = s['g'].length / l; s['h'] = [(e * l, f * l, b) for e, f, b in s['h']]
 for s in S: s['o'] = ose(s); s['o'] = s['g'] if s['o'].is_empty or s['o'].geom_type != 'LineString' else s['o']
-PAS = [s for s in S if s['jed'] and s['tr'] > 2 and not s['odb']]; PT = shapely.STRtree([s['o'] for s in PAS])
 def smer(g, at): a, b = g.interpolate(max(0, at - 3)), g.interpolate(at + 3); l = math.hypot(b.x - a.x, b.y - a.y) or 1; return (b.x - a.x) / l, (b.y - a.y) / l
+# co už stojí na hotové konstrukci od kolegy (konstrukce.py), se na terén pod ní nekreslí; na posledních metrech, kde mostovka leží na zemi, silnice zůstává
+CE = d + 'konstrukce-1/cesty.json'; odr = 0; KON = []
+if os.path.exists(CE):
+    KV = []; oko_ = {}
+    def vyskaT(x, z):
+        if abs(x) < HX and abs(z) < HZ: return None
+        i, j = math.floor(x / 1000), math.floor(z / 1000); k = f'{i}_{j}'
+        if k not in oko_:
+            f = d + f'okoli-k1/{k}.d'; f = f if os.path.exists(f) else OKOLI + f'{k}.d'; oko_[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
+        a, b = min((x / 1000 - i) * 50, 49.99), min((z / 1000 - j) * 50, 49.99); p, q = int(a), int(b); f, g = a - p, b - q; t_ = oko_[k]
+        return (t_[q, p] * (1 - f) + t_[q, p + 1] * f) * (1 - g) + (t_[q + 1, p] * (1 - f) + t_[q + 1, p + 1] * f) * g
+    for b in json.load(open(CE)):
+        o = np.array(b['o']).reshape(-1, 3)
+        for e, u in zip((0, -1), b['u']):
+            if u: v = o[1 if e == 0 else -2] - o[e]; KON.append((o[e][0], o[e][1], math.atan2(v[1], v[0])))
+        D_ = np.r_[0, np.cumsum(np.hypot(*np.diff(o[:, :2], axis=0).T))]; t_ = b.get('t')
+        for i, (p, q) in enumerate(zip(o, o[1:])):
+            m = (p + q) / 2; g_ = vyskaT(m[0], m[1]); kr = min((D_[i] + D_[i + 1]) / 2, D_[-1] - (D_[i] + D_[i + 1]) / 2)
+            # u konců silnice kousek pokračuje pod mostovku nebo do výřezu, ať mezi nimi není mezera
+            if t_ and t_[0] <= i < t_[1] and min(D_[i] - D_[t_[0]], D_[t_[1]] - D_[i + 1]) >= 5 or not t_ and g_ is not None and (m[2] - g_ > (.6 if kr > 12 else 1.5) or 'z' in b and g_ - m[2] > .4): KV.append((shapely.LineString([p[:2], q[:2]]), math.atan2(q[1] - p[1], q[0] - p[0])))
+    KT = shapely.STRtree([k[0] for k in KV])
+    for s in S:
+        if not len(KT.query(s['o'], 'dwithin', 4)): continue
+        N_ = max(1, round(s['g'].length / 2)); ven = []
+        for i in range(N_):
+            f = (i + .5) / N_; p = s['o'].interpolate(f, normalized=True); u = smer(s['o'], f * s['o'].length); a = math.atan2(u[1], u[0])
+            ven.append(any(abs((KV[j][1] - a + math.pi / 2) % math.pi - math.pi / 2) < .35 for j in KT.query(p, 'dwithin', 3)))
+        if not any(ven): continue
+        odr += sum(ven) * s['g'].length / N_; H_ = []
+        for e, f, b in s['h']:
+            i = 0
+            while i < N_:
+                j = i
+                while j < N_ and ven[j] == ven[i]: j += 1
+                a_, b_ = max(e, i * s['g'].length / N_), min(f, j * s['g'].length / N_)
+                if not ven[i] and b_ > a_: H_.append((a_, b_, b))
+                i = j
+        s['h'] = H_
+    print('na konstrukcích místo terénu m', round(odr))
+PAS = [s for s in S if s['jed'] and s['tr'] > 2 and not s['odb']]; PT = shapely.STRtree([s['o'] for s in PAS])
 def protejsi(s, at, mez=40):
     """nejbližší opačný pás: (vzdálenost, jeho úsek, bod na něm)"""
     p = s['o'].interpolate(at); u = smer(s['o'], at); o = None
@@ -191,6 +235,18 @@ def oblast(s, p, q):
         else:
             v, f = x; l0, r0 = v['off'] - v['w'] / 2, v['off'] + v['w'] / 2; l1, r1 = s['off'] - s['w'] / 2, s['off'] + s['w'] / 2; l, r = l0 + (l1 - l0) * f, r0 + (r1 - r0) * f
             yield a, b, r - l, (l + r) / 2, v['k'] if v['tr'] == s['tr'] else s['k'], v['oto']
+# mostovka vede po ose z OSM, vozovka na zemi bývá od ní posunutá (placement); před koncem mostovky se na ni na 45 m plynule stočí
+KO_ = shapely.STRtree([shapely.Point(k[:2]) for k in KON])
+def ohyb(g, a, b, off):
+    if abs(off) < .4 or b - a < .5: return None
+    N = max(1, math.ceil((b - a) / 3)); L, je = [], False
+    for i in range(N + 1):
+        t = a + (b - a) * i / N; p = g.interpolate(t); u = smer(g, t); w = math.atan2(u[1], u[0]); D = 45.
+        for j in KO_.query(p, 'dwithin', 45):
+            x, z, v = KON[j]; r = (v - w + math.pi / 2) % math.pi - math.pi / 2; q = (p.x - x) * u[0] + (p.y - z) * u[1]
+            if abs(r) < .35 and abs((p.y - z) * u[0] - (p.x - x) * u[1]) < 3: D = min(D, 0 if (p.x - x) * math.cos(v) + (p.y - z) * math.sin(v) > 0 else abs(q))
+        f = D / 45; f = f * f * (3 - 2 * f); je |= f < 1; L.append((p.x - u[1] * off * f, p.y + u[0] * off * f))
+    return shapely.LineString(L) if je else None
 for s in S:
     g = s['g']; R = {0., g.length}
     for p, q, _ in s['h']: R |= {p, q}
@@ -205,7 +261,7 @@ for s in S:
         for a, b, w, off, k, oto in oblast(s, p, q):
             h = substring(g, a, b)
             if abs(off) > .15 and h.length > .3:
-                o = h.offset_curve(off)
+                o = (len(KON) and ohyb(g, a, b, off)) or h.offset_curve(off)
                 if o.geom_type == 'LineString' and not o.is_empty: h = o
             f = 0; most = u[0] and naMoste(h)
             if any(abs(m - at) < 2 for at in s['pr']): f |= 1
@@ -250,7 +306,7 @@ def vyrez(x0, z0, x1, z1, jen=None):
         for h in shapely.get_parts(shapely.intersection(G[i], R)):
             if h.geom_type == 'LineString': L.append((K[i][0], K[i][1], np.array(h.coords)))
     return L
-V = d + 'silnice-2/'; os.makedirs(V, exist_ok=True)
+V = d + 'silnice-3/'; os.makedirs(V, exist_ok=True)
 print('centrum', zapis(V + 'c.bin', vyrez(-HX - 16, -HZ - 16, HX + 16, HZ + 16)))
 b, mx = 0, 0
 for k in O['d']:
