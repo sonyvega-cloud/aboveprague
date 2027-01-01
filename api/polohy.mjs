@@ -1,8 +1,9 @@
 // Živé polohy vozů PID pro mapu Prahy. Stáhne společný soubor GTFS Realtime (Golemio, bez klíče),
-// nechá jen vozy v okolí centra a pošle je jako malý JSON. Odpověď drží síť Vercelu 10 s,
+// nechá jen vozy v Praze (s ?l=22 jen jednu linku) a pošle je jako malý JSON. Odpověď drží síť Vercelu 10 s,
 // takže se zdroje ptáme nejvýš párkrát za minutu bez ohledu na počet lidí na mapě.
 const ZDROJ = 'https://api.golemio.cz/v2/vehiclepositions/gtfsrt/vehicle_positions.pb';
-const OKNO = [49.99, 50.18, 14.27, 14.57];
+const OKNO = [49.93, 50.19, 14.21, 14.71];
+let posl = null, kdy = 0;   // společný soubor drží instance 10 s, ať se kvůli každé lince nestahuje znovu
 
 // jednoduché čtení protobufu: vrátí [číslo pole, hodnota]
 function* pole(b, o = 0, konec = b.length) {
@@ -35,10 +36,15 @@ export function precti(b) {
   return { cas, v }
 }
 
+async function nacti() {
+  const r = await fetch(ZDROJ, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw Error('zdroj ' + r.status);
+  const d = precti(new Uint8Array(await r.arrayBuffer())); if (!d.cas) throw Error('prázdná data'); return d
+}
+
 export default async function handler(req, res) {
   try {
-    const r = await fetch(ZDROJ, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw Error('zdroj ' + r.status);
-    const d = precti(new Uint8Array(await r.arrayBuffer())); if (!d.cas) throw Error('prázdná data');
+    if (!posl || Date.now() - kdy > 10000) { kdy = Date.now(); posl = nacti(); posl.catch(() => { posl = null }) }
+    const d = { ...await posl }, l = new URL(req.url, 'http://x').searchParams.get('l'); if (l) d.v = d.v.filter(v => v[0].startsWith(l + '_'));
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10, stale-while-revalidate=20'); res.status(200).json(d)
   } catch (e) { console.error(e); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10'); res.status(502).json({ chyba: 'Živé polohy teď nejsou k dispozici.' }) }
 }

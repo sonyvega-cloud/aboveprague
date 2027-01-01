@@ -21,7 +21,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add praha-test/d/doprava.bin praha-test/d/odjezdy.bin praha-test/d/spoje.bin
+          git add -A praha-test/d/dop
           git diff --cached --quiet && exit 0
           git commit -m "Praha: obnova jízdních řádů PID"
           git pull --rebase origin main
