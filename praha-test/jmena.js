@@ -4,7 +4,7 @@ const DRUH = { letiste: ['letiště', 'airport'], zoo: ['zoo', 'zoo'], metro: ['
 const bez = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/₂/g, '2');
 // vzdálenost v překlepech, nejvýš m; prohozená dvojice je jeden překlep
 const pre = (a, b, m) => { if (Math.abs(a.length - b.length) > m) return false; let p = [], q = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(q[j] + 1, c[j - 1] + 1, q[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p[j - 2] + 1) } p = q; q = c } return q[b.length] <= m };
-export const jmena = async ({ cesta, S, el, L, radek, prom, vyska, vMape, uvnitr, mobil, zemR, skryto, jdi }) => {
+export const jmena = async ({ cesta, S, el, L, radek, prom, vyska, vMape, uvnitr, mobil, zemR, skryto, vidU, jdi }) => {
   const nacti = async f => { const o = await fetch(cesta + f); if (!o.ok) throw Error(o.status); return JSON.parse(await new Response(o.body.pipeThrough(new DecompressionStream('gzip'))).text()) };
   const D = await nacti('jmena.bin'), { N, C, U, M, BK } = D, st = document.createElement('style');
   st.textContent = '.st.ctv{background:none;box-shadow:none;padding:0;pointer-events:none;color:var(--on);font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 6px var(--card),0 0 9px var(--card)}.st.ctv.m{font-size:12px;letter-spacing:.03em}.st.mimo{background:none;box-shadow:none;padding:0;pointer-events:none;color:var(--on);font-size:13px;font-style:italic;text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 6px var(--card)}.st.cil{padding:0 12px;background:#d2493b;color:#fff;pointer-events:auto;cursor:pointer;border:0;z-index:2}'; document.head.append(st);
@@ -18,7 +18,7 @@ export const jmena = async ({ cesta, S, el, L, radek, prom, vyska, vMape, uvnitr
     const z = zemR(), bl = (A, r) => A.map(o => [Math.hypot(o.x - c.x, o.z - c.z), o]).filter(q => q[0] < r).sort((a, b) => a[0] - b[0]).map(q => q[1]), ve = o => uvnitr(o.x, o.z);
     vypis(E.c, z || skryto() || dl < 700 ? [] : ct.filter(o => o.k > (dl > 9000 ? 1500 : dl > 5000 ? 500 : 0) || !o.k && dl > 1500 && dl < 9000).filter(o => dl > 2600 || !ve(o)), dej, 25, o => o.n);
     vypis(E.m, z || skryto() || dl > 4200 ? [] : bl(mi, dl * 1.3).sort((a, b) => a.i - b.i), dej, 18, o => (o.d === 'metro' ? 'metro ' : '') + o[L()]);
-    vypis(E.u, z || skryto() || dl > 900 ? [] : bl(po, 420), dej, 1, o => o.n)
+    vypis(E.u, skryto() || !z && dl > 900 ? [] : z ? bl(po, 130).filter(vidU) : bl(po, 420), dej, z ? 2.6 : 1, o => o.n)
   };
   // ---------- hledání ----------
   const A = new Map, adr = k => { if (!A.has(k)) A.set(k, nacti(`adr/${k}.bin`).catch(e => { A.delete(k); throw e })); return A.get(k) };
@@ -37,5 +37,7 @@ export const jmena = async ({ cesta, S, el, L, radek, prom, vyska, vMape, uvnitr
     const H = []; try { for (const [, o] of us) { if (o.i >= 1e9) continue; const b = (await adr(Math.floor(o.j / BK)).catch(e => ({})))[o.j]; if (!b) continue; let x = 0, z = 0; for (const t of b.split(';')) { const [n, a, c] = t.split(','); x += +a; z += +c; const [p, r] = n.replace('e', '').split('/'), w = m[2].split('/'), k = w[1] ? p === w[0] && (r ?? '').startsWith(w[1]) ? 0 : 9 : r === w[0] ? 0 : p === w[0] ? 1 : 9; if (k < 9) H.push([k, { x, z, n: `${o.n} ${n.replace('e', cs ? 'č. ev. ' : 'no. ')}`, c: C[o.c][0] }]) } } } catch (e) { console.warn('adresy', e) }
     if (ja !== pokus) return; pis(H.sort((a, b) => a[0] - b[0]).slice(0, 8).map(([, h]) => radek('ulice', '#d2493b', h.n, h.c, ukaz(h, h.n, 300))), dolu)
   };
-  return { stitky, hledej, zrus: () => { kde = null; cil.style.visibility = 'hidden' }, D, st: () => ({ kde, adr: A.size }) }
+  // jméno ulice, na které někdo stojí; mimo ulice čtvrť
+  const ulice = (x, z) => { const nej = (A, r) => { let n = null, b = r; for (const o of A) { const d = Math.hypot(o.x - x, o.z - z); if (d < b) b = d, n = o } return n }; const u = nej(po, 90); if (u) return u.n; const c = nej(ul, 700); return c ? C[c.c][0] : null };
+  return { stitky, ulice, hledej, zrus: () => { kde = null; cil.style.visibility = 'hidden' }, D, st: () => ({ kde, adr: A.size }) }
 };
