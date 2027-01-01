@@ -1,5 +1,6 @@
 // význačné budovy pro Above Prague; zapojení: const B = modely({THREE, svet, U, r, znovu, …}); při změně podrobných dlaždic B.obnov(Set čísel)
 import { Dily, material } from './dily.js';
+import { nasvit } from '../nocvoda.js';
 import { dvory } from './dvur.js';
 import { domky } from './domky.js';
 import { SOCHY } from './domky-sochy.js';
@@ -30,10 +31,10 @@ function skryj(THREE, svet, pam) {
 // odkud se na stavbu dívat ze země: [u, v] stanoviště a [u, v] cíl v ose stavby (nastaví pam.od, které praha.js už umí)
 const OD = { loreta: [-20, -16, 6, 2], metronom: [-14, -38, 0, 0], muzeum: [-14, -112, 0, -40], mikulas: [-64, 10, -30, 1], anna: [-50, 9, -9, 0], emauzy: [-44, -36, -26, 0], obecni: [70, 6, 40, -3], nd: [-34, -84, -2, -48], rudolfinum: [10, 92, 0, 44], vitkov: [-112, 16, -62, -6], zlata: [-541, -1294.4, -470, -1295.6], ludmila: [-74, 8, -25, 0], klementinum: [69.5, 28, 69.5, 4.5], kafka: [12, 6.5, 0, 0], hanava: [14, -24, 0, 0], anezka: [50, -20, 5, 0], lucerna: [-58, -16, -37, 0] };
 function stanoviste(pam) { for (const b of STAVBY) { const o = OD[b.id], p = o && (pam || []).find(q => q.id === b.id); if (!p) continue; const a = b.uhel * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), w = (u, v) => [b.x + u * c - v * s, b.z + u * s + v * c].map(v => Math.round(v * 10) / 10); p.od = [...w(o[0], o[1]), ...w(o[2], o[3])] } }
-export function modely({ THREE, svet, pam, znovu, U, r }) {
+export function modely({ THREE, svet, pam, zem, znovu, U, r }) {
   const skryto = skryj(THREE, svet, pam); stanoviste(pam);
   const m = material(THREE, U), SX = 5571.7158, SZ = 5005.35, TL = 500, NTX = 12, V = [];
-  const sit = (b, det) => { const s = new Dily(det); b.stav(s); if (det) dvory(s, b); const a = new THREE.Mesh(s.geom(THREE), m); a.position.set(b.x, 0, b.z); a.rotation.y = -b.uhel * Math.PI / 180; a.castShadow = a.receiveShadow = true; a.name = b.id + (det ? '' : '-zdalky'); return a };
+  const sit = (b, det) => { const s = new Dily(det); b.stav(s); if (det) dvory(s, b); const a = new THREE.Mesh(s.geom(THREE), m); nasvit(THREE, a, b, zem); a.position.set(b.x, 0, b.z); a.rotation.y = -b.uhel * Math.PI / 180; a.castShadow = a.receiveShadow = true; a.name = b.id + (det ? '' : '-zdalky'); return a };
   for (const b of STAVBY) { const [sx, sz] = b.stred || [b.x, b.z], t = Math.floor((sx + SX / 2) / TL) + NTX * Math.floor((sz + SZ / 2) / TL), dal = sit(b, false); svet.add(dal); const p = (pam || []).find(q => q.id === b.id); if (p) { dal.geometry.computeBoundingBox(); p.h = Math.round((Math.max(dal.geometry.boundingBox.max.y, b.vrch || 0) - p.y) * 10) / 10 } V.push({ b, t, dal, bl: null }) }
   const DO = domky((x, z) => Math.floor((x + SX / 2) / TL) + NTX * Math.floor((z + SZ / 2) / TL), TL, NTX, SX, SZ), spoj = (o, det) => { const s = o.postav(det); if (!s.p.length) return null; const a = new THREE.Mesh(s.geom(THREE), m); a.position.set(o.cx, 0, o.cz); a.castShadow = a.receiveShadow = true; a.name = 'domky-' + o.t; return a };
   for (const o of DO) { o.dal = spoj(o, false); if (o.dal) svet.add(o.dal); o.zbl = false; o.bl = undefined }

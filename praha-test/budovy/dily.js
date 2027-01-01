@@ -54,8 +54,10 @@ export class Dily {
   vezicka(x, z, y0, r, h, stena, spic, o = {}) { this.rot(x, z, 6, [[r * .5, y0 - r * 1.5], [r, y0], [r, y0 + h * .42], [r * 1.25, y0 + h * .42, spic, 1], [0, y0 + h, spic, 1]], stena, 0); if (this.det) this.rot(x, z, 5, [[0, y0 + h - .1], [.32, y0 + h + .35], [0, y0 + h + .8]], '#e0b04a', 3) }
   geom(THREE) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('druh', new THREE.Float32BufferAttribute(this.d, 1)); g.computeVertexNormals(); g.computeBoundingSphere(); return g }
 }
-export const material = (THREE, U) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .88, side: 2 }); m.onBeforeCompile = q => { Object.assign(q.uniforms, { noc: U.noc, zima: U.zima });
-  q.vertexShader = 'attribute float druh;varying float vD;varying vec3 wP;\n' + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvD=druh;wP=(modelMatrix*vec4(transformed,1.)).xyz;');
-  q.fragmentShader = 'varying float vD;varying vec3 wP;uniform float noc,zima;\n' + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+import { SVIT_V, SVIT_F } from '../nocvoda.js';
+export const material = (THREE, U) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .88, side: 2 }); m.onBeforeCompile = q => { Object.assign(q.uniforms, { noc: U.noc, zima: U.zima, zhas: U.zhas });
+  q.vertexShader = 'attribute float druh;varying float vD;varying vec3 wP;\n' + SVIT_V + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvD=druh;vSv=svit;wP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  q.fragmentShader = 'varying float vD;varying vec3 wP;varying vec4 vSv;uniform float noc,zima,zhas;\n' + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 float dr=floor(vD+.5);vec3 gn=normalize(cross(dFdx(wP),dFdy(wP)));if(zima>.5&&((dr==1.&&abs(gn.y)>.3)||(dr==0.&&abs(gn.y)>.8)))diffuseColor.rgb=vec3(.89,.93,.97);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-if(dr==2.)totalEmissiveRadiance+=noc*vec3(1.,.66,.28)*.85;if(dr==4.)totalEmissiveRadiance+=noc*vec3(1.,.72,.38)*.34;if(dr==3.)totalEmissiveRadiance+=noc*diffuseColor.rgb*.5;`) }; m.customProgramCacheKey = () => 'budovy'; return m };
+if(dr==2.)totalEmissiveRadiance+=noc*vec3(1.,.66,.28)*.85;if(dr==4.)totalEmissiveRadiance+=noc*vec3(1.,.72,.38)*.34;if(dr==3.)totalEmissiveRadiance+=noc*diffuseColor.rgb*.5;
+` + SVIT_F) }; m.customProgramCacheKey = () => 'budovy'; return m };
