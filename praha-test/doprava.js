@@ -44,7 +44,7 @@ export function doprava(D, c) {
   };
   const sit = k => { const S = new THREE.Group; G.add(S); const dej = (...a) => { const m = cara(...a); if (m) S.add(m) };
     if (k === 'tram') dej(c.koleje.filter(q => q[0] === 0).map(q => q.slice(1)), KAT.tram[0], 2, 3); else if (k !== 'bus') for (const l of D.linky) if (l[1] === k) dej(l[4], barva(l), k === 'metro' ? 6 : 3.5, 4); return S };
-  const vrstva = () => { for (const k in KAT_DOP) { if (zap.has(k)) site[k] ??= sit(k); if (site[k]) site[k].visible = zap.has(k) } };
+  const vrstva = () => { for (const k in KAT_DOP) { const on = zap.has(k) || c.doc.has(k); if (on) site[k] ??= sit(k); if (site[k]) site[k].visible = on } };
   const ukazLinku = i => ukazCestu(i, D.linky[i]?.[4], i >= 0 && barva(D.linky[i]));
   const ukazCestu = (i, useky, b) => { if (i === vybI) return; if (vybrana) { G.remove(vybrana); vybrana.geometry.dispose(); vybrana.material.dispose(); vybrana = null } vybI = i; if (i !== -1) vybrana = cara(useky, b, 7, 6); c.znovu() };
 
@@ -112,7 +112,7 @@ export function doprava(D, c) {
   };
   const sleduj = on => { if (!F) return; F.sl = on; F.let = null; F.posl = null; if (on && F.poz != null && !c.naZemi()) { const [x, z] = F.xz; F.let = c.kLeti(x, z, DAL[F.k] ?? 330) } stavSpoje(); c.znovu() };
   function ukazSpoj(m, q, x) {
-    const i = q.s.get(x), l = D.linky[q.lin], k = l[1]; if (!i) return; zapni(k); c.pred(); const stary = F && F.a === i.a && F.t0 === i.t0 && F.den === i.den ? F : null;
+    const i = q.s.get(x), l = D.linky[q.lin], k = l[1]; if (!i) return; c.pred(); const stary = F && F.a === i.a && F.t0 === i.t0 && F.den === i.den ? F : null;
     if (!stary) { zrusVuz(); const r = q.r, C = cesta(r, i.a), b = barva(l), v = vuz(k, b), g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)); const bodM = (co, s) => new THREE.PointsMaterial({ color: co, size: s, sizeAttenuation: false, map: c.kruh, alphaTest: .4, transparent: true, depthTest: false, fog: false }), bod = new THREE.Points(g, bodM('#fff', 24)), bo2 = new THREE.Points(g, bodM(b, 17)); bod.renderOrder = 13; bo2.renderOrder = 14; bod.frustumCulled = bo2.frustumCulled = false; bod.add(bo2); svet.add(v.g, bod);
       const pin = el('button', 'st on spojP'); pin.append(znak(q.lin), el('span', '', q.smer)); c.stitky.append(pin);
       const f = F = { ...i, m, q, x, k, lin: q.lin, r, C, v, bod, pin, rych: RYCH[k], sl: true, poz: null, zp: null, cil: null, datum: +new Date(i.den * 864e5).toISOString().slice(0, 10).replaceAll('-', ''), min: () => { const [d, n] = minut(); return n + (d - i.den) * 1440 } };
@@ -136,19 +136,19 @@ export function doprava(D, c) {
   }
 
   // ---------- panely ----------
-  const zapni = k => { if (!zap.has(k)) { zap.add(k); tecky() } }, slugy = new Map, slug = m => slugy.get(m); { const vid = {}; for (const m of mista) { const s = c.bezH(m.cs ?? m.n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); vid[s] = (vid[s] || 0) + 1; slugy.set(m, vid[s] > 1 ? s + '-' + vid[s] : s) } }
+  const slugy = new Map, slug = m => slugy.get(m); { const vid = {}; for (const m of mista) { const s = c.bezH(m.cs ?? m.n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); vid[s] = (vid[s] || 0) + 1; slugy.set(m, vid[s] > 1 ? s + '-' + vid[s] : s) } }
   const pidWeb = () => od(t('dopPid'), L() === 'cs' ? 'https://pid.cz/' : 'https://pid.cz/en/');
   function ukazZast(m) {
     m = m.vstup ?? m;
-    if (m.molo) { zapni('lod'); c.pred(); otevri(() => O.append(el('h2', '', m[L()]), el('p', 'mal', katN('lod')), el('p', '', m['t' + L()[0]]), akce(tl(t('sem'), () => c.naMiste(m), 'hl'), c.zpetTl(), od(t('web'), m.web), tr(m))), null, 'molo:' + m.cs, () => ukazZast(m)); ukazLinku(-1); c.vyber(m); return c.hash('zastavka-' + slug(m)) }
-    zapni(m.k); const vse = { on: false }; c.pred();
+    if (m.molo) { c.pred(); otevri(() => O.append(el('h2', '', m[L()]), el('p', 'mal', katN('lod')), el('p', '', m['t' + L()[0]]), akce(tl(t('sem'), () => c.naMiste(m), 'hl'), c.zpetTl(), od(t('web'), m.web), tr(m))), null, 'molo:' + m.cs, () => ukazZast(m)); ukazLinku(-1); c.vyber(m); return c.hash('zastavka-' + slug(m)) }
+    const vse = { on: false }; c.pred();
     otevri(() => { const B = el('div', 'tab'); B.append(el('p', '', t('dopNac'))); O.append(el('h2', '', m.n), el('p', 'mal', m.mody.map(katN).join(' · ')), el('h3', '', t('dopNej')), el('p', 'mal', t('dopKlep')), B, el('p', 'mal', t('dopRad') + (m.mody.includes('vlak') ? ' ' + t('dopVlak') : '')), akce(tl(t('sem'), () => c.naMiste(m), 'hl'), ...(m.mody.includes('metro') ? c.metro()?.tlac(m) ?? [] : []), c.zpetTl(), tr(m), pidWeb())); tabule(B, m.i, vse); obnovuj(B, m.i, vse) }, null, 'zast:' + m.i, () => ukazZast(m)); ukazLinku(-1); c.vyber(m); c.hash('zastavka-' + slug(m))
   }
   function linka(i) {
-    const l = D.linky[i]; zapni(l[1]); c.pred();
+    const l = D.linky[i]; c.pred();
     otevri(() => { const h = el('h2', 'linN'), S = el('div'); h.append(znak(i), ' ', l[1] === 'metro' ? `Metro ${l[0]}` : `${t('dopLin')} ${l[0]}`); O.append(h, el('p', '', l[2]), el('p', 'mal', t('dopJizda')), akce(...(l[1] === 'metro' ? c.metro()?.tlac() ?? [] : []), tl(t('dopZpet'), () => prehled(), ''), c.zpetTl()), el('h3', '', t('dopZast')), S);
       const vypis = a => S.replaceChildren(...a.map(q => radek(KAT[l[1]][1], barva(l), zast[q].n, zast[q].dop.filter(x => x !== i && D.linky[x][1] === 'metro').map(x => 'Metro ' + D.linky[x][0]).join(', '), () => ukazZast(zast[q]))));
-      rady().then(r => { let n = []; for (const j of r.j) if (j[0] === i) { const a = [...new Set(j[2].filter((_, q) => !(q & 1)))]; if (a.length > n.length) n = a } const ost = zast.filter(m => m.dop.includes(i) && !n.includes(m.i)).map(m => m.i); if (S.isConnected) vypis([...n, ...ost]) }).catch(() => { if (S.isConnected) vypis(zast.filter(m => m.dop.includes(i)).map(m => m.i)) }) }, 'bDop', 'linka:' + i, () => linka(i)); ukazLinku(i); c.hash('linka-' + l[0].toLowerCase()); const us = l[4].length ? l[4] : zast.filter(m => m.dop.includes(i)).map(m => [m.x, m.z]); if (us.length && !c.naZemi()) c.ukaz(us)
+      rady().then(r => { let n = []; for (const j of r.j) if (j[0] === i) { const a = [...new Set(j[2].filter((_, q) => !(q & 1)))]; if (a.length > n.length) n = a } const ost = zast.filter(m => m.dop.includes(i) && !n.includes(m.i)).map(m => m.i); if (S.isConnected) vypis([...n, ...ost]) }).catch(() => { if (S.isConnected) vypis(zast.filter(m => m.dop.includes(i)).map(m => m.i)) }) }, 'bDop', 'linka:' + i, () => linka(i)); c.docasne(null, l[1]); ukazLinku(i); c.hash('linka-' + l[0].toLowerCase()); const us = l[4].length ? l[4] : zast.filter(m => m.dop.includes(i)).map(m => [m.x, m.z]); if (us.length && !c.naZemi()) c.ukaz(us)
   }
   const pDop = () => {
     O.append(el('h2', '', t('doprava')), akce(...(c.metro()?.tlac() ?? [])), el('p', 'mal', t('dopP'))); const C = el('div', 'cipy');

@@ -29,7 +29,7 @@ const CENTRA = [
 const TRHY = ['Holešovická tržnice', 'Holešovické trhy', 'Havelské tržiště', 'Farmářské tržiště Náplavka', 'Farmářské tržiště Jiřák', 'Farmářské trhy na Kulaťáku', 'MINT: Weekend Market'];
 
 export function podniky(a) {
-  const { el, tl, akce, radek, ikona, t, L, zap, tecky, KAT, katN, mis, obsah: O } = a; let jen = false, chut = null, vybM = null, posun = 0, rozC = null; const roz = new Set;
+  const { el, tl, akce, radek, ikona, t, L, zap, tecky, KAT, katN, mis, obsah: O } = a; let jen = false, chut = null, posun = 0, rozC = null; const roz = new Set;
   const cs = () => L() === 'cs', ted = () => praha() + posun;
   // ---------- oprava dat: centra dostanou ověřenou dobu, samostatné obchody mezi centry nemají co dělat ----------
   const cen = CENTRA.map(c => { const m = mis.find(q => q.k === 'centrum' && q.n === c.n); if (!m) return console.warn('centrum', c.n), null; Object.assign(m, { c, hod: c.hod, n: c.j ?? c.n }); if (c.web) m.web = c.web; return m }).filter(Boolean), trhy = TRHY.map(n => mis.find(m => m.k === 'centrum' && m.n === n)).filter(Boolean);
@@ -52,9 +52,9 @@ export function podniky(a) {
   const upoz = obch => { const T = ted(), k = new Date(T).toISOString().slice(5, 10), x = obch && zakaz(T) ? 'zakon' : k === '12-31' ? 'silv' : k === '12-24' ? 'stedr' : svatek(T) ? 'svat' : null; return x && el('p', 'mal upoz', t(x)) };
   const maChut = m => !chut || (m.dr || '').split(/[;,]\s*/).some(q => CHUTE[chut][2].test(q));
   // co pustit na mapu; jiné druhy (sochy, pítka, doprava) filtr nechává být
-  const smi0 = m => { if (m === vybM) return true; const j = JIDLO.includes(m.k); if (!j && !OBCHOD.includes(m.k)) return true; return (!j || maChut(m)) && (!jen || st(m)?.s === 'o') };
-  // na mapě by se podniky uvnitř centra kryly v jednom bodě, ukáže se jen ten vybraný; obchody uvnitř shora zastoupí samo centrum (jsou v jeho panelu)
-  const smi = (m, zem) => m === vybM || !m.uv && !(m.vc && !zem && zap.has('centrum') && OBCHOD.includes(m.k)) && smi0(m);
+  const smi0 = m => { const j = JIDLO.includes(m.k); if (!j && !OBCHOD.includes(m.k)) return true; return (!j || maChut(m)) && (!jen || st(m)?.s === 'o') };
+  // na mapě by se podniky uvnitř centra kryly v jednom bodě, vybraný ukáže praha.js sama; obchody uvnitř shora zastoupí samo centrum (jsou v jeho panelu)
+  const smi = (m, zem) => !m.uv && !(m.vc && !zem && zap.has('centrum') && OBCHOD.includes(m.k)) && smi0(m);
 
   // ---------- panely ----------
   const prep = (n, on, f) => { const b = el('button', 'prep', n); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); b.onclick = f; return b };
@@ -69,10 +69,9 @@ export function podniky(a) {
     // z jednoho centra nejvýš tři, zbytek schová jeden řádek, jinak by celý seznam zabralo Palladium
     const poc = new Map, rad = []; for (const [, m] of l) { const n = m.uv ? (poc.get(m.vc) ?? 0) + 1 : 0; if (n) poc.set(m.vc, n); if (rad.length < 15 && n < 4) rad.push(radM(m)); else if (n === 4 && rad.length < 15) { const c = m.vc, e = radek('obch', KAT.centrum[0], c.n, ' ', () => a.ukaz(c)); e.cen = c; rad.push(e) } } for (const e of rad) if (e.cen) e.querySelector('small').textContent = t('uvDal')(poc.get(e.cen) - 3); v.append(...rad);
     if (jen) { const n = mis.filter(m => zap.has(m.k) && JIDLO.includes(m.k) && maChut(m) && !st(m)).length; if (n) v.append(el('p', 'mal', t('podNez')(n))) } if (chut) v.append(el('p', 'mal', t('podChutP'))); return v };
-  const bezV = () => { const m = vybM; vybM = null; if (m && !smi(m)) tecky() };
-  let kdeS = null; const pJid = () => { bezV(); kdeS = a.kde(); const c = el('div', 'cipy chute'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', t('podChut')); for (const k in CHUTE) c.append(cip(CHUTE[k][cs() ? 0 : 1], 'var(--red)', chut === k, () => { chut = chut === k ? null : k; if (chut && !['restaurace', 'kavarna'].some(q => zap.has(q))) zap.add('restaurace').add('kavarna'); zmena() }));
+  let kdeS = null; const pJid = () => { kdeS = a.kde(); const c = el('div', 'cipy chute'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', t('podChut')); for (const k in CHUTE) c.append(cip(CHUTE[k][cs() ? 0 : 1], 'var(--red)', chut === k, () => { chut = chut === k ? null : k; if (chut && !['restaurace', 'kavarna'].some(q => zap.has(q))) zap.add('restaurace').add('kavarna'); zmena() }));
     O.append(el('h2', '', t('jidlo')), tedB(), ...[upoz(false)].filter(Boolean), druhy(JIDLO, 1), c, seznam(), el('p', 'mal', t('podMap')), akce(tl(t('vsechny'), () => { JIDLO.forEach(k => zap.delete(k)); chut = null; jen = false; zmena() }))) };
-  const pObch = () => { bezV(); O.append(el('h2', '', t('obchT')), el('p', 'mal', t('obchP')), tedB(), ...[upoz(true)].filter(Boolean), el('h3', '', t('podCen')), ...cen.map(m => radM(m, 1)), el('h3', '', t('podTrh')), ...trhy.map(m => radM(m, 1)), el('h3', '', t('podDal')), druhy(Object.keys(KAT).filter(k => !KAT[k][4])), el('p', 'mal', t('podMap')), akce(tl(t('vsechny'), () => { for (const k of [...zap]) if (!KAT[k][4]) zap.delete(k); jen = false; zmena() }))) };
+  const pObch = () => { O.append(el('h2', '', t('obchT')), el('p', 'mal', t('obchP')), tedB(), ...[upoz(true)].filter(Boolean), el('h3', '', t('podCen')), ...cen.map(m => radM(m, 1)), el('h3', '', t('podTrh')), ...trhy.map(m => radM(m, 1)), el('h3', '', t('podDal')), druhy(Object.keys(KAT).filter(k => !KAT[k][4])), el('p', 'mal', t('podMap')), akce(tl(t('vsechny'), () => { for (const k of [...zap]) if (!KAT[k][4]) zap.delete(k); jen = false; zmena() }))) };
   // otevření Jídla a pití rovnou ukáže podniky
   const jidlo = () => { if (!JIDLO.some(k => zap.has(k))) { ['restaurace', 'kavarna', 'hospoda'].forEach(k => zap.add(k)); tecky() } a.priblizit(); a.otevri(pJid, 'bJid', 'bJid', jidlo) };
 
@@ -93,7 +92,5 @@ export function podniky(a) {
 
   // čas běží: jednou za minutu přepočítat, co je otevřené, a seznam posouvat s mapou
   let min = ted(); setInterval(() => { if (document.hidden) return; const T = ted(), novy = T !== min; if (novy) { min = T; if (jen) tecky() } const s = document.getElementById('podS'); if (!s || a.leti()) return; const [x, z] = a.kde(); if (novy || Math.hypot(x - kdeS[0], z - kdeS[1]) > 40) { kdeS = [x, z]; s.replaceWith(seznam()) } }, 700);
-  // vybraný podnik zůstane na mapě, i když ho filtr jinak schovává
-  const vyber = m => { const bylo = smi(m); vybM = m; if (!bylo) tecky() };
-  return { vyber, smi, st, kratce, info, uvnitr, pObch, jidlo, cen, trhy, zavreno: m => st(m)?.s === 'z', nastavCas: d => { posun = Date.parse(d + 'Z') - praha(); pam.clear(); zmena() }, stav: () => ({ jen, chut }) };
+  return { smi, st, kratce, info, uvnitr, pObch, jidlo, cen, trhy, zavreno: m => st(m)?.s === 'z', nastavCas: d => { posun = Date.parse(d + 'Z') - praha(); pam.clear(); zmena() }, stav: () => ({ jen, chut }) };
 }
