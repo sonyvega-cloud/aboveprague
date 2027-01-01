@@ -9,6 +9,11 @@ const A = S / 2, V = VRCH - OKAP, R = (A * A + V * V) / (2 * V), kl = u => VRCH 
 const LX = 1360.38, LZ = -52.71, UH = 25.28, c = Math.cos(UH * Math.PI / 180), s = Math.sin(UH * Math.PI / 180);
 // chůze: halou se dá projít, v datech zdí je to plný dům
 export const zed = (x, z) => { const a = x - LX, b = z - LZ, u = a * c + b * s, v = b * c - a * s; return u > -S + .8 && u < S + 2 && v > Z0 - 2 && v < Z1 + 2 ? false : undefined };
+// nápis v úžlabí mezi klenbami, na obou čelech stejný; písmena jsou tahy v mřížce 4 × 6
+const PIS = {};
+PIS.P = [[0, 0, 0, 6, 3.4, 6, 4, 5.4, 4, 3.6, 3.4, 3, 0, 3]]; PIS.R = [PIS.P[0], [2, 3, 4, 0]]; PIS.A = [[0, 0, 2, 6, 4, 0], [.7, 2, 3.3, 2]]; PIS.H = [[0, 0, 0, 6], [4, 0, 4, 6], [0, 3, 4, 3]]; PIS.L = [[0, 6, 0, 0, 3.6, 0]]; PIS.V = [[0, 6, 2, 0, 4, 6]]; PIS.N = [[0, 0, 0, 6, 4, 0, 4, 6]]; PIS.D = [[0, 0, 0, 6, 2.4, 6, 4, 4.4, 4, 1.6, 2.4, 0, 0, 0]]; PIS.Z = [[0, 6, 4, 6, 0, 0, 4, 0]]; PIS.I = [[0, 0, 0, 6]];
+PIS['Í'] = [...PIS.I, [-.3, 7, .9, 8.2]]; PIS['Á'] = [...PIS.A, [1.7, 7, 2.9, 8.2]]; PIS['Ž'] = [...PIS.Z, [.9, 8.2, 2, 7, 3.1, 8.2]];
+const napis = (s, t, y, v, sir, z, n) => { const k = v / 6, l = ch => ch === ' ' ? 2.4 : /[IÍ]/.test(ch) ? 0 : 4, celk = [...t].reduce((a, ch) => a + l(ch) + 2, -2), q = sir / celk, w = v * .17; let x = -sir / 2; for (const ch of t) { for (const T of PIS[ch] || []) for (let i = 0; i + 3 < T.length; i += 2) s.tram([n * (x + T[i] * q), y + T[i + 1] * k, z], [n * (x + T[i + 2] * q), y + T[i + 3] * k, z], w, '#f4f5f2', 0, w); x += (l(ch) + 2) * q } };
 export const hala = { id: 'hala-hlavni-nadrazi', jm: 'hala-vlastni', x: LX, z: LZ, uhel: UH, stav(s) {
   const d = s.det, N = d ? 14 : 8, U = Array.from({ length: N + 1 }, (_, i) => -A + S * i / N);
   for (const m of [-A, A]) {
@@ -38,6 +43,7 @@ export const hala = { id: 'hala-hlavni-nadrazi', jm: 'hala-vlastni', x: LX, z: L
     // ocelové oblouky uvnitř
     if (d) for (let j = 1; j < 24; j++) { const z = Z0 + (Z1 - Z0) * j / 24; for (let i = 0; i < N; i++) { const a = U[i], b = U[i + 1], h = u => 1 + 2.6 * Math.abs(u / A) ** 3; s.ctyr([m + a, kl(a) - h(a), z], [m + b, kl(b) - h(b), z], [m + b, kl(b) - .1, z], [m + a, kl(a) - .1, z], OT, 0) } }
   }
+  for (const [z, n] of [[Z0, -1], [Z1, 1]]) { s.kvadr(-5.9, 5.9, 36.2, 40.4, Math.min(z + n * .5, z + n * .8), Math.max(z + n * .5, z + n * .8), '#59636a', { flv: 0 }); if (d) { napis(s, 'PRAHA', 38.5, 1.5, 7.6, z + n * 1, n); napis(s, 'HLAVNÍ NÁDRAŽÍ', 36.75, .85, 10.6, z + n * 1, n) } }
   // žlab mezi klenbami
   s.tram([0, OKAP + .2, Z0 - 1], [0, OKAP + .2, Z1 + 1], 1.6, PD, 1, .5);
   // boky: pás skla pod okapem, dole volno; k nádražní budově plná zeď nízkého přístavku
