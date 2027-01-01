@@ -73,8 +73,8 @@ export function doprava(D, c) {
   let F = null;
   // trasa spoje: body s délkou od začátku, časy zastávek na ní
   const cesta = (r, a) => {
-    const [, , zs, , kon, , , ci] = r.j[a], st = []; for (let i = 0; i < zs.length; i += 2) st.push([zs[i], zs[i + 1]]); if (kon) st.push(kon);
-    let p = r.c[ci] ?? []; const rovne = p.length < 4; if (rovne) p = st.flatMap(([i]) => [zast[i].x, zast[i].z]);
+    const [, , zs, , kon, , , ci] = r.j[a], dr = D.linky[r.j[a][0]][1], st = []; for (let i = 0; i < zs.length; i += 2) st.push([zs[i], zs[i + 1]]); if (kon) st.push(kon);
+    let p = r.c[ci] ?? []; const rovne = p.length < 4; if (!rovne && (dr === 'tram' || dr === 'vlak')) p = c.naKoleje(p, dr === 'vlak'); if (rovne) p = st.flatMap(([i]) => [zast[i].x, zast[i].z]);
     const s = [0]; for (let i = 2; i < p.length; i += 2) s.push(s.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); const C = { p, s, D: s.at(-1), kon: !!kon, zac: !r.j[a][5] };
     // zastávky popořadě: nejbližší bod trasy, ale nikdy před předchozí zastávkou
     let od = 0; C.st = st.map(([i, m], k) => { const q = rovne ? [s[k], 0] : prumet(C, zast[i].x, zast[i].z, od, od ? od + 2500 : 1e9); if (q) od = q[0]; return [i, m, od] }); return C
@@ -129,8 +129,8 @@ export function doprava(D, c) {
     const zi = ziva(f); let s = zi && f.ziva.mimo ? null : kdeMa(f.C, f.min() - f.t0 - (f.zp ?? 0), f.rych), xz = null, uh = null;
     if (zi && !f.ziva.mimo && f.ziva.s == null) { s = null; xz = [f.ziva.x, f.ziva.z] } else if (s != null) { if (f.zp != null && f.s != null && s < f.s && f.s - s < 120) s = f.s; xz = naCeste(f.C, s) } f.s = s;   // vůz necouvá, když se jen upřesní zpoždění
     const byl = f.poz; f.poz = xz ? 1 : null; f.xz = xz; f.v.g.visible = !!xz && f.k !== 'metro'; f.bod.visible = !!xz && !c.naZemi() && (f.k === 'metro' || c.cam.position.distanceTo(c.ov.target) > 800); if (!xz) { f.pin.style.visibility = 'hidden'; if (byl) c.znovu(); return }
-    f.v.okna.emissiveIntensity = c.noc() ? 1.3 : 0; const [x, z] = xz, y = c.vyska(x, z);
-    f.v.dily.forEach((d, i) => { const [a, b, q, w] = s == null ? [x, z - 2, x, z + 2] : [...naCeste(f.C, s - i * f.v.l - f.v.l * .75), ...naCeste(f.C, s - i * f.v.l - f.v.l * .25)]; const X = (a + q) / 2, Z = (b + w) / 2; d.position.set(X, c.vyska(X, Z), Z); if (Math.hypot(q - a, w - b) > .5) d.rotation.y = Math.atan2(q - a, w - b); d.visible = s == null ? !i : !i || s - i * f.v.l > 0 }); f.bod.position.set(x, y + 3, z); f.bod.updateMatrixWorld();
+    f.v.okna.emissiveIntensity = c.noc() ? 1.3 : 0; const [x, z] = xz, vys = (x, z) => (f.k === 'tram' || f.k === 'vlak' ? c.vyskaKoleje(x, z, f.k === 'vlak') : null) ?? c.vyska(x, z), y = vys(x, z);
+    f.v.dily.forEach((d, i) => { const [a, b, q, w] = s == null ? [x, z - 2, x, z + 2] : [...naCeste(f.C, s - i * f.v.l - f.v.l * .75), ...naCeste(f.C, s - i * f.v.l - f.v.l * .25)]; const X = (a + q) / 2, Z = (b + w) / 2; d.position.set(X, vys(X, Z), Z); if (Math.hypot(q - a, w - b) > .5) d.rotation.y = Math.atan2(q - a, w - b); d.visible = s == null ? !i : !i || s - i * f.v.l > 0 }); f.bod.position.set(x, y + 3, z); f.bod.updateMatrixWorld();
     if (f.sl && !c.naZemi()) { const l = c.let_(), T = c.ov.target; if (l) { if (l !== f.let) f.sl = false, stavSpoje(); f.posl = null } else { f.let = null; if (f.posl) { f.tah = (f.tah ?? 0) * .97 + T.distanceTo(f.posl); if (f.tah > c.cam.position.distanceTo(T) * .06) { f.sl = false; f.tah = 0; stavSpoje() } } if (f.sl) { const e = dt ? 1 - Math.exp(-dt * 3) : 0, dx = (x - T.x) * e, dy = (y * c.vy() - T.y) * e, dz = (z - T.z) * e; T.x += dx; T.y += dy; T.z += dz; c.cam.position.x += dx; c.cam.position.y += dy; c.cam.position.z += dz; f.posl = T.clone() } } }
     const p = c.prom(x, y + (f.k === 'metro' ? 7 : 13), z), P = f.pin; if (p && p[1] > 60 && p[1] < innerHeight - 24 && (!c.naZemi() || Math.hypot(x - c.cam.position.x, z - c.cam.position.z) < 260)) { P.style.visibility = 'visible'; P.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)` } else P.style.visibility = 'hidden'; c.znovu()
   }
