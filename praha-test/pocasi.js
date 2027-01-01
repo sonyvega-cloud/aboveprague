@@ -84,16 +84,16 @@ gl_Position=sil>0.?a:vec4(2.,2.,2.,1.);}`, fragmentShader: `uniform vec3 barva;u
   };
 
   // ---------- mraky ----------
-  const MK = mobil ? 24 : 36, KU = 7, OB = 7600, mU = { posM: { value: new THREE.Vector2 }, kryt: { value: 0 }, cil: { value: new THREE.Vector3(0, 0, -1) }, oko: { value: new THREE.Vector3 }, nahore: { value: 1 } };
+  const MK = mobil ? 24 : 36, KU = 7, OB = 7600, mU = { posM: { value: new THREE.Vector2 }, kryt: { value: 0 }, cil: { value: new THREE.Vector3(0, 0, -1) }, oko: { value: new THREE.Vector3 }, nahore: { value: 1 }, blz: { value: 900 } };
   const mM = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .12 }), mr = (() => {
     const z = new THREE.IcosahedronGeometry(1, 2), g = new THREE.InstancedBufferGeometry(); g.index = z.index; g.setAttribute('position', z.attributes.position); g.setAttribute('normal', z.attributes.normal); const c = [], o = [], R = Math.random;
     for (let i = 0; i < MK; i++) { const x = R() * OB, zz = R() * OB, y = 560 + R() * 190, v = .8 + R() * .6; for (let k = 0; k < KU; k++) { const a = k / KU * 6.28 + R(), d = k ? 90 + R() * 75 : 0; c.push(x, y, zz, (i + .5) / MK); o.push(Math.cos(a) * d * 1.5 * v, (k ? R() * 30 - 18 : 20) * v, Math.sin(a) * d * .8 * v, (k ? 52 + R() * 34 : 92) * v) } }
     g.setAttribute('mC', new THREE.InstancedBufferAttribute(new Float32Array(c), 4)); g.setAttribute('mO', new THREE.InstancedBufferAttribute(new Float32Array(o), 4)); g.instanceCount = MK * KU;
     // mrak, který by stál mezi okem a místem, na které se člověk dívá, se scvrkne pryč
-    mM.onBeforeCompile = q => { Object.assign(q.uniforms, mU); q.vertexShader = 'attribute vec4 mC,mO;uniform vec2 posM;uniform vec3 cil,oko;uniform float kryt,nahore;\n' + q.vertexShader.replace('#include <begin_vertex>', `
+    mM.onBeforeCompile = q => { Object.assign(q.uniforms, mU); q.vertexShader = 'attribute vec4 mC,mO;uniform vec2 posM;uniform vec3 cil,oko;uniform float kryt,nahore,blz;\n' + q.vertexShader.replace('#include <begin_vertex>', `
 vec3 st=vec3(mod(mC.x+posM.x,${OB}.)-${OB / 2}.,mC.y,mod(mC.z+posM.y,${OB}.)-${OB / 2}.);vec3 kn=st-oko;float vz=length(kn);
 float kk=smoothstep(mC.w-.04,mC.w+.04,kryt)*(1.-smoothstep(${OB * .42}.,${OB * .5}.,max(abs(st.x),abs(st.z))));
-kk*=mix(1.,(1.-smoothstep(.95,.982,dot(kn/vz,cil)))*smoothstep(450.,800.,vz),nahore);
+kk*=mix(1.,(1.-smoothstep(.95,.982,dot(kn/vz,cil)))*smoothstep(blz*.8,blz*1.2,vz),nahore);
 vec3 transformed=st+(mO.xyz+position*mO.w*vec3(1.,.72,1.))*kk;`) };
     const s = new THREE.Mesh(g, mM); s.frustumCulled = false; s.visible = false; sc.add(s); return s
   })();
@@ -114,14 +114,14 @@ vec3 transformed=st+(mO.xyz+position*mO.w*vec3(1.,.72,1.))*kk;`) };
     if (klid) return; const pada = C.de > .02, blesk = C.bo > .5; mU.posM.value.x = (mU.posM.value.x + C.vx * dt * 2.2) % OB; mU.posM.value.y = (mU.posM.value.y + C.vz * dt * 2.2) % OB; U.posS.value.x += C.vx * dt * 2.2; U.posS.value.y += C.vz * dt * 2.2; // mraky plují podle skutečného větru, dvakrát zrychleně
     if (blesk && (blZa -= dt) < 0) { blZa = 7 + Math.random() * 9; uder() } if (blS > 0) { if ((blD -= dt) < 0) blS = Math.max(0, blS - dt * 2.2); znovu(2) }
     // srážky 30× za vteřinu, samotné mraky 8×; když zařízení nestíhá, kapek i snímků ubude a mraky stojí, dokud se mapou nehýbe
-    const d = now - minule; minule = now; if (kreslil && d < 1500 && !P.nacita()) pomalu = lerp(pomalu, d, .2); kreslil = false;
+    const d = now - minule; minule = now; if (kreslil && d < 700 && !P.nacita()) pomalu = lerp(pomalu, d, .2); kreslil = false;
     if (setri === 1 && pomalu > 75) { setri = .5; zkusZa = now + 2e4 * 3 ** pokusu++ } else if (setri < 1 && now > zkusZa && pokusu < 4) { setri = 1; pomalu = 0 } // zpomalení mohlo být jen chvilkové
     if ((pada || C.ob > .08 && setri === 1) && now >= dalsi) { dalsi = now + (pada ? setri < 1 ? 90 : 32 : 120); kreslil = true; znovu(1) }
   }
   // těsně před vykreslením: kamera už stojí, kde má
   let kdy = 0; function kresli(now, intenzita) {
     const dt = Math.min(.25, (now - kdy) / 1000), z = P.zemR(), d = cam.position.distanceTo(ov.target); kdy = now; P.platno(platno.value); pohni(de, false, dt, C.de * (1 - C.sn)); pohni(sn, true, dt, C.de * C.sn);
-    mr.visible = C.ob > .05; if (mr.visible) { mU.kryt.value = C.ob * .95; mU.oko.value.copy(cam.position); cam.getWorldDirection(mU.cil.value); mU.nahore.value = z ? 0 : 1; const n = U.noc.value, s = clamp((C.ob - .5) * 2, 0, 1); mM.color.set(mich(mich('#ffffff', '#c3cbd3', s), '#8a95a1', C.bo)); mM.emissiveIntensity = .28 * (1 - n) * (1 - .6 * C.bo) }
+    mr.visible = C.ob > .05; if (mr.visible) { mU.kryt.value = C.ob * .95; mU.oko.value.copy(cam.position); cam.getWorldDirection(mU.cil.value); mU.nahore.value = z ? 0 : 1; mU.blz.value = Math.max(700, d); const n = U.noc.value, s = clamp((C.ob - .5) * 2, 0, 1); mM.color.set(mich(mich('#ffffff', '#c3cbd3', s), '#8a95a1', C.bo)); mM.emissiveIntensity = .28 * (1 - n) * (1 - .6 * C.bo) }
     const m = clamp((4 - C.vid) / 3.75, 0, 1); if (z) { mlha.far = Math.min(2600, Math.max(140, C.vid * 1000)); mlha.near = Math.min(260, mlha.far * .06) } else if (m > .01) { mlha.near = d * lerp(1.3, .62, m); mlha.far = d * lerp(6, 1.95, m) } else { mlha.near = 1e5; mlha.far = 2e5 }
     const f = blS * blS; he.intensity = intenzita * (1 + .9 * f); bl.visible = f > .01; bM.opacity = Math.min(1, f * 1.6)
   }
@@ -155,6 +155,6 @@ vec3 transformed=st+(mO.xyz+position*mO.w*vec3(1.,.72,1.))*kk;`) };
 
   // ---------- data ----------
   let nactiC = 0; const nacti = async () => { clearTimeout(nactiC); nactiC = setTimeout(nacti, 5 * 6e4); if (document.hidden) return; try { const r = await fetch('/api/pocasi'); if (!r.ok) throw Error(r.status); D = await r.json(); chybi = false; if (!krok(posun)) posun = 0 } catch (e) { console.warn('počasí', e); chybi = true; if (D && Date.now() - D.cas > 2 * 36e5) D = null } urci(); if (B.getAttribute('aria-pressed') === 'true' && !document.activeElement?.matches('#obsah input')) obnov() };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (D?.cas ?? 0) > 4 * 6e4) nacti() }); nacti();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { setri = 1; pomalu = pokusu = 0 } if (!document.hidden && Date.now() - (D?.cas ?? 0) > 4 * 6e4) nacti() }); nacti();
   return { tik, kresli, svetlo, urci, popis: bPop, otevri: otevriP, posun: () => zkouska === 'ted' ? posun * 6e4 : 0, bila: (v = bila) => { if (v !== bila) { bila = v; urci(); if (B.getAttribute('aria-pressed') === 'true') obnov() } return bila }, zvol, uder, data: d => { if (d) { D = d; urci() } return D }, stav: () => ({ W, C, zkouska, posun, setri, blS, s: stav(), slovo: t(slovo(stav())), vyhled: vyhled() }) }
 }

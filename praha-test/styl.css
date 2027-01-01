@@ -65,3 +65,4 @@ body.zem #ovl,body.zem #prolet,body.zem #rada{display:none}
 .pcS{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;height:46px;margin:8px 0 0}.pcS i{justify-self:center;width:18px;border-radius:6px;background:var(--soft)}.pcS i.p{background:#5ba7e0}.pcS i.on{outline:3px solid var(--red);outline-offset:1px}
 .pcC input{display:block;width:calc(100% - 100%/7 + 28px);margin:2px auto 0;height:44px;accent-color:var(--red);touch-action:pan-y}
 .pcZ button::before{display:none!important}.pcZ svg{width:22px;height:22px;flex:none}.pcZ button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+@media(min-width:701px) and (max-width:1090px){header{gap:7px}header .seg button{padding:0 9px}header>.btn{padding:0 12px}header h1{font-size:34px}}
