@@ -2,7 +2,7 @@
 # python3 okoli.py <složka d> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy; d/okoli/ už musí být na místě
 # Výšky se počítají rovnou tady, nad tím samým terénem po 20 m, který mapa v okolí kreslí (d/okoli/*.d).
 # Výstup (gzip JSON): { k: [[druh, x, z, y, dx, dz, dy, ...], ...], n: [[x, z, y, dx, dz, dy, ...], ...], p: [[x, z, y, úhel, půl šířky], ...] }, vše v decimetrech
-# druh 0 tramvaj, 2 železnice, 3 železnice mimo provoz, 4 tramvaj bez provozu; +10 úsek na mostě; n nástupiště; p portály tunelů
+# druh 0 tramvaj, 2 železnice, 3 železnice mimo provoz, 4 tramvaj bez provozu; +10 úsek na mostě, +20 v tunelu (nekreslí se, jen vede vozy); n nástupiště; p portály tunelů
 import collections, csv, glob, gzip, heapq, io, json, math, os, pickle, sys, zipfile, urllib.request
 import numpy as np, shapely, shapely.ops
 from shapely import wkb
@@ -188,9 +188,9 @@ def spoj(L):
 dm = lambda P: [int(v) for v in np.diff(np.round(np.asarray(P) * 10).astype(int), axis=0, prepend=0).ravel()]
 VY, sou = [], collections.Counter()
 for c in (0, 2, 3, 4):
-    for s in (0, 1):
+    for s in (0, 1, 2):
         for l in spoj([I for a, b, I in LN if (a, b) == (c, s)]):
-            P = np.c_[X[l], y[l]]; sou[c] += np.hypot(*np.diff(P[:, :2], axis=0).T).sum(); sou['most'] += s * np.hypot(*np.diff(P[:, :2], axis=0).T).sum(); P = zjed(P); sou['bodů'] += len(P); VY.append([c + 10 * s] + dm(P))
+            P = np.c_[X[l], y[l]]; sou[c] += np.hypot(*np.diff(P[:, :2], axis=0).T).sum(); sou[('zem', 'most', 'tunel')[s]] += np.hypot(*np.diff(P[:, :2], axis=0).T).sum(); P = zjed(P); sou['bodů'] += len(P); VY.append([c + 10 * s] + dm(P))
 print('délky (m)', {a: round(b) for a, b in sou.items()})
 # nástupiště u vlaků
 V = shapely.union_all([shapely.LineString(X[I]) for c, _, I in LN if c in (2, 3)]); TY = shapely.STRtree(shapely.points(X[ZEL])); yz = y[ZEL]; N = []

@@ -92,10 +92,12 @@ export function koleje({ THREE, kol, zem, most, chod, chodOd, H, M, dlaz, stred,
   };
 
   // ---------- jízda po kolejích: trasa z jízdního řádu vede středem ulice, tady se posune na skutečnou kolej ----------
-  const BUN = 20, mr = [new Map, new Map], bu = (x, z) => Math.floor(x / BUN) + ',' + Math.floor(z / BUN); let hotovo = false;
+  const BUN = 20, mr = [new Map, new Map], bu = (x, z) => Math.floor(x / BUN) + ',' + Math.floor(z / BUN); let hotovo = false, venku = null;
   const priprav = () => { if (hotovo) return; hotovo = true; for (const q of [...KD, KT]) for (const [a, b, druh] of q) { if (druh === 1 || druh === 4) continue; const m = mr[druh > 1 ? 1 : 0], k = bu((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); (m.get(k) ?? m.set(k, []).get(k)).push([a, b]) } };
+  // koleje v okolí centra přijdou až s ním (koleje-okoli.js); do sítě se zařadí, až je nějaký vůz potřebuje
+  const pridej = L => { venku = L }, okolo = (x, z) => { if (!venku || Math.abs(x) < SX / 2 - 30 && Math.abs(z) < SZ / 2 - 30) return; const L = venku; venku = null; for (const [P, vlak] of L) { const m = mr[vlak ? 1 : 0]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 15) || 1, q = j => { const p = []; for (const c of [0, 1, 6]) p[c] = lerp(a[c], b[c], j / n); return p }; let A = q(0); for (let j = 1; j <= n; j++) { const B = q(j), k = bu((A[0] + B[0]) / 2, (A[1] + B[1]) / 2); (m.get(k) ?? m.set(k, []).get(k)).push([A, B]); A = B } } } };
   const naKoleje = (p, vlak) => {
-    priprav();
+    priprav(); if (venku) for (let i = 0; i < p.length; i += 2) okolo(p[i], p[i + 1]);
     const m = mr[vlak ? 1 : 0], MAX = vlak ? 13 : 5, KROK = 5, V = []; let o = vlak ? 0 : 1.5;
     for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz); if (l < .05) continue; const tx = dx / l, tz = dz / l, n = Math.ceil(l / KROK);
       for (let s = V.length ? 1 : 0; s <= n; s++) { const x = p[i] + dx * s / n, z = p[i + 1] + dz * s / n, chci = vlak ? o : lerp(o, 1.5, .25); let nej = null;
@@ -104,6 +106,6 @@ export function koleje({ THREE, kol, zem, most, chod, chodOd, H, M, dlaz, stred,
     return V.length > 2 ? V : p
   };
   // výška koleje pod vozem; díky ní tramvaj v podjezdu nevyskočí na most nad sebou
-  const vyska = (x, z, vlak) => { priprav(); let n = 2.5, y = null; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [A, B] of mr[vlak ? 1 : 0].get(bu(x + a * BUN, z + b * BUN)) ?? []) { const ex = B[0] - A[0], ez = B[1] - A[1], u = Math.max(0, Math.min(1, ((x - A[0]) * ex + (z - A[1]) * ez) / (ex * ex + ez * ez))), d = Math.hypot(A[0] + ex * u - x, A[1] + ez * u - z); if (d < n) { n = d; y = lerp(A[6], B[6], u) + (vlak ? PRAH : 0) } } return y };
-  return { blizko: d => [...blizko(d), ...nadrazi(d)], PORT, zdalky, naKoleje, vyska, KD, V: { sit, pas, mesh, mat, tx, portal, M1, M3, M4, BET, HRA, OCEL, REZ, STERK, STARY, BOK, ROZ, PRAH, KOL } }
+  const vyska = (x, z, vlak) => { priprav(); okolo(x, z); let n = 2.5, y = null; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [A, B] of mr[vlak ? 1 : 0].get(bu(x + a * BUN, z + b * BUN)) ?? []) { const ex = B[0] - A[0], ez = B[1] - A[1], u = Math.max(0, Math.min(1, ((x - A[0]) * ex + (z - A[1]) * ez) / (ex * ex + ez * ez))), d = Math.hypot(A[0] + ex * u - x, A[1] + ez * u - z); if (d < n) { n = d; y = lerp(A[6], B[6], u) + (vlak ? PRAH : 0) } } return y };
+  return { blizko: d => [...blizko(d), ...nadrazi(d)], PORT, zdalky, naKoleje, vyska, pridej, KD, V: { sit, pas, mesh, mat, tx, portal, M1, M3, M4, BET, HRA, OCEL, REZ, STERK, STARY, BOK, ROZ, PRAH, KOL } }
 }
