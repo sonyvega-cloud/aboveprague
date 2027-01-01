@@ -1,5 +1,6 @@
 :root{color-scheme:light;--ink:#15363a;--red:#d2493b;--card:#fff;--soft:#e9f3ee;--s1:#a5d3ea;--s2:#eef7f4;--on:#0f3338}
 body.zima{--s1:#b3cfea;--s2:#eaf2fa;--soft:#e8f0f9}
+body.podzim{--soft:#f6eee0}
 body.noc{color-scheme:dark;--s1:#0c1c42;--s2:#2c4f86;--on:#fff;--ink:#f4f1ff;--card:#272b5c;--soft:#3a3f7a;--red:#ff7a5c}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;overflow:hidden;font:500 16px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);background:linear-gradient(var(--s1),var(--s2))}
@@ -15,7 +16,8 @@ h1{font-size:clamp(26px,4.4vw,46px);font-weight:800;color:var(--on);margin-right
 .btn:hover:not(.hl,[aria-pressed=true]),.seg button:hover:not([aria-pressed=true]),#ovl button:hover:not([aria-pressed=true]){background:var(--soft)}
 #dole{position:fixed;left:18px;bottom:18px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 100px)}
 #ovl{position:fixed;right:18px;bottom:44px;display:grid;padding:4px}#ovl button{width:46px;height:46px;border-radius:18px;display:grid;place-items:center}#ovl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#pudorys svg path,#pudorys svg rect{stroke-width:2.2}#pudorys .zam,#pudorys[aria-pressed=true] .odem{display:none}#pudorys[aria-pressed=true] .zam{display:inline}
-#zdr{position:fixed;right:18px;bottom:8px;font-size:13px;color:var(--on);padding:4px 0;text-decoration:underline;text-shadow:0 0 6px var(--s2)}.noc #zdr{text-shadow:none}
+#zdr{position:fixed;right:18px;bottom:8px;font-size:13px;color:var(--on);padding:4px 0;text-decoration:underline;text-shadow:0 0 6px var(--s2)}.noc #zdr{text-shadow:0 0 5px rgb(10 20 60/.7)}
+#bSvet{display:flex;align-items:center;gap:9px}#bSvet::before{content:"";flex:none;width:17px;height:17px;border-radius:50%;background:#f7b92e}#bSvet[data-s=rano]::before{background:linear-gradient(#ffb08a 55%,#a9c4e2 55%)}#bSvet[data-s=zlata]::before{background:linear-gradient(#f08a3c 55%,#f7d9a0 55%)}#bSvet[data-s=noc]::before{background:none;box-shadow:inset -5px -2px 0 0 #b9c8ff}
 #panel{position:fixed;left:18px;top:92px;width:356px;max-height:calc(100% - 138px - var(--dole,52px));overflow:auto;padding:20px;border-radius:26px}
 #panel h2{font-size:29px;font-weight:800;padding-right:44px}#panel h3{font-size:20px;margin:16px 0 4px}#panel p{margin:10px 0 0}
 #zav{position:sticky;float:right;top:-10px;margin:-10px -10px 0 0;width:44px;height:44px;border-radius:50%;font-size:25px;background:var(--card);z-index:1}#zav:hover{background:var(--soft)}
