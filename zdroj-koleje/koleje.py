@@ -2,7 +2,7 @@
 # python3 koleje.py <složka d> [vydání Overture, jinak nejnovější]     potřebuje pyarrow, shapely, numpy
 # Výstup (gzip JSON): [[druh, x, z, x, z, ...], ...] v metrech mapy; druh 0 tramvaj, 1 lanovka, 2 železnice,
 # 3 železniční kolej mimo provoz, 4 tramvajová kolej, po které se nejezdí (výluka, nová trať před otevřením),
-# 8 tramvaj v podjezdu a 9 úsek železnice na mostě (jen kvůli výšce, nekreslí se)
+# 7 železniční tunel, 8 tramvaj v podjezdu a 9 úsek železnice na mostě (7 až 9 se nekreslí, jen říkají výšku); 6 je obrys nástupiště
 import collections, gzip, heapq, json, math, sys
 import numpy as np, pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs, shapely
 from shapely import wkb
@@ -36,7 +36,7 @@ def bez(a, co):
 
 import shapely.ops
 ma = lambda a, co: any(co in r['values'] for r in a['rail_flags'] or [])
-OUT, MOST, POD = [], [], []
+OUT, MOST, POD, TUN = [], [], [], []
 def pridej(druh, g):
     for h in shapely.get_parts(shapely.intersection(g, MAPA)):
         if h.geom_type == 'LineString' and h.length > .3: OUT.append([druh] + [round(float(v), 1) for p in h.coords for v in p])
@@ -51,7 +51,9 @@ for a in rail:
         vse, po = shapely.LineString(body(a)), shapely.union_all(bez(a, 'is_tunnel'))
         POD += [h for h in shapely.get_parts(vse.difference(po.buffer(.01))) if h.geom_type == 'LineString' and h.length > 2]
     if druh > 1:
-        vse, po = shapely.LineString(body(a)), shapely.union_all(bez(a, 'is_bridge'))
+        vse, po = shapely.LineString(body(a)), shapely.union_all(bez(a, 'is_tunnel'))
+        if druh == 2: TUN += [h for h in shapely.get_parts(vse.difference(po.buffer(.01))) if h.geom_type == 'LineString' and h.length > 2]
+        po = shapely.union_all(bez(a, 'is_bridge'))
         MOST += [list(map(list, h.coords)) for h in shapely.get_parts(vse.difference(po.buffer(.01))) if h.geom_type == 'LineString' and h.length > 2]
 
 # Kde je v OSM kolej a ulice jedna čára, má ji Overture jen mezi ulicemi. Volné konce kolejí se proto spojí po ulici,
@@ -107,7 +109,21 @@ OUT = [q for q in SP if len(q) > 4]
 dl = collections.Counter()
 for q in OUT: dl[q[0]] += shapely.LineString(list(zip(q[1::2], q[2::2]))).length
 print('délka v mapě (m)', {n: round(dl[i]) for i, n in enumerate(['tramvaj', 'lanovka', 'železnice', 'železnice mimo provoz', 'tramvaj bez provozu'])})
-for cis, g in [(9, shapely.LineString(g)) for g in MOST] + [(8, g) for g in POD]:
+TUN = shapely.get_parts(shapely.line_merge(shapely.MultiLineString(TUN)))
+for cis, g in [(7, g) for g in TUN] + [(9, shapely.LineString(g)) for g in MOST] + [(8, g) for g in POD]:
     for h in shapely.get_parts(g.intersection(MAPA)):
         if h.geom_type == 'LineString' and h.length > 1: OUT.append([cis] + [round(float(v), 1) for p in h.coords for v in p])
+# nástupiště u vlakových kolejí; OSM má někde obrys dvakrát (celé a jen zvýšená část), stačí ten větší
+V = shapely.union_all([cara(q) for q in OUT if q[0] in (2, 3)])
+I = ds.dataset(f'overturemaps-us-west-2/release/{vyd}/theme=base/type=infrastructure/', filesystem=s3, format='parquet').to_table(
+    columns=['source_tags', 'geometry'], filter=(b('xmin') < x1) & (b('xmax') > x0) & (b('ymin') < y1) & (b('ymax') > y0) & (pc.field('class') == 'platform')).to_pylist()
+N = []
+for a in I:
+    g, tg = shapely.transform(wkb.loads(a['geometry']), pole), dict(a['source_tags'] or [])
+    if g.geom_type == 'Polygon' and MAPA.contains(g) and g.distance(V) < 4 and ('ref' in tg or 'local_ref' in tg or tg.get('railway') == 'platform') and tg.get('tunnel') != 'yes' and g.area > 150: N.append(g)
+N.sort(key=lambda g: -g.area); nast = []
+for g in N:
+    if all(g.intersection(h).area < .4 * g.area for h in nast): nast.append(g)
+for g in nast: OUT.append([6] + [round(float(v), 1) for p in g.simplify(.15).exterior.coords for v in p])
+print('nástupišť', len(nast), 'tunelů', len(TUN))
 open(d + 'koleje.bin', 'wb').write(gzip.compress(json.dumps(OUT, separators=(',', ':')).encode(), 9, mtime=0))

@@ -3,7 +3,7 @@
 import * as m from './mosty-data.mjs';import fs from 'fs';import zlib from 'zlib';
 const P=process.argv[2]||'/home/user/aboveprague/praha-test/',{SX,SZ,GX,GZ}=m.M,un=f=>zlib.gunzipSync(fs.readFileSync(P+'d/'+f));
 const je=(x,z)=>m.most(x,z)>-99,L=[],ub=un('ulice.bin'),u=new Int16Array(ub.buffer.slice(ub.byteOffset,ub.byteOffset+ub.length)),n=u.length/3,pr=JSON.parse(un('pruvodce.bin'));
-for(const k of m.kol)if(k[0]<8)L.push(k.slice(1));{let c=[];for(let i=0;i<n;i++){const x=u[i]/10,z=u[n+i]/10;if(c.length&&(Math.hypot(x-c.at(-2),z-c.at(-1))>20||u[2*n+i]!==u[2*n+i-1])){L.push(c);c=[]}c.push(x,z)}L.push(c)}for(const t of pr.trasy){const c=[];for(let i=0;i<t.p.length;i+=3)c.push(t.p[i],t.p[i+2]);L.push(c)}
+for(const k of m.kol)if(k[0]<5)L.push(k.slice(1));{let c=[];for(let i=0;i<n;i++){const x=u[i]/10,z=u[n+i]/10;if(c.length&&(Math.hypot(x-c.at(-2),z-c.at(-1))>20||u[2*n+i]!==u[2*n+i-1])){L.push(c);c=[]}c.push(x,z)}L.push(c)}for(const t of pr.trasy){const c=[];for(let i=0;i<t.p.length;i+=3)c.push(t.p[i],t.p[i+2]);L.push(c)}
 const V=new Map,K=[],pod=m.kol.filter(k=>k[0]===8).flatMap(k=>{const o=[];for(let i=1;i+3<k.length;i+=2)for(let s=0;s<=20;s++)o.push([k[i]+(k[i+2]-k[i])*s/20,k[i+1]+(k[i+3]-k[i+1])*s/20]);return o}); // tramvajové podjezdy: ulice vede pod mostem, nájezd sem nepatří
 
 for(const c of L){const S=[];for(let i=0;i+3<c.length;i+=2){const l=Math.hypot(c[i+2]-c[i],c[i+3]-c[i+1]);for(let s=0;s<l;s+=.5)S.push([c[i]+(c[i+2]-c[i])*s/l,c[i+1]+(c[i+3]-c[i+1])*s/l])}
