@@ -1,2 +1,3 @@
-// Podrobné stanice od kolegy podle zadani-metro/ZADANI-METRO.md: { 'staromestska-a': { stav(s) { … } } }; co tu není, kreslí stanice.js
-export const MODELY = {};
+// podrobné stanice metra podle id ze seznamu v zadání; stav(s) dostane stavebnici Dily
+import { A } from './linka-a.js';
+export const MODELY = { ...A };
