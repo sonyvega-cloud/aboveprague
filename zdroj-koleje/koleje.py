@@ -57,9 +57,15 @@ for a in rail:
         MOST += [list(map(list, h.coords)) for h in shapely.get_parts(vse.difference(po.buffer(.01))) if h.geom_type == 'LineString' and h.length > 2]
 
 # Kde je v OSM kolej a ulice jedna čára, má ji Overture jen mezi ulicemi. Volné konce kolejí se proto spojí po ulici,
-# a to jen tam, kde opravdu jezdí linka PID (d/doprava.bin) a kde na sebe směry navazují.
-D = json.loads(gzip.open(d + 'doprava.bin').read())
-PID = shapely.union_all([shapely.LineString(list(zip(u[::2], u[1::2]))) for l in D['linky'] if l[1] == 'tram' for u in l[4] if len(u) > 3]).buffer(9)
+# a to jen tam, kde opravdu jezdí linka PID (jízdní řády data.pid.cz) a kde na sebe směry navazují.
+import csv, io, os, urllib.request, zipfile
+kes = os.environ.get('KES', '/tmp/ok/'); os.makedirs(kes, exist_ok=True)
+if not os.path.exists(kes + 'gtfs.zip'): urllib.request.urlretrieve('https://data.pid.cz/PID_GTFS.zip', kes + 'gtfs.zip')
+ZI = zipfile.ZipFile(kes + 'gtfs.zip'); cti = lambda n: csv.DictReader(io.TextIOWrapper(ZI.open(n), 'utf-8-sig'))
+tl = {r['route_id'] for r in cti('routes.txt') if r['route_type'] in ('0', '900')}; ts = {r['shape_id'] for r in cti('trips.txt') if r['route_id'] in tl}; SH = collections.defaultdict(list)
+for r in cti('shapes.txt'):
+    if r['shape_id'] in ts: SH[r['shape_id']].append((int(r['shape_pt_sequence']), float(r['shape_pt_lon']), float(r['shape_pt_lat'])))
+PID = shapely.union_all([shapely.LineString(pole(np.array([q[1:] for q in sorted(v)]))).simplify(1) for v in SH.values() if len(v) > 1]).buffer(9)
 T = [body(a) for a in rail if a['class'] == 'tram']
 S = shapely.STRtree([shapely.LineString(g) for g in T])
 k = lambda p: (round(p[0] * 10), round(p[1] * 10))
