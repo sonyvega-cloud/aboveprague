@@ -73,3 +73,6 @@ body.zem #ovl,body.zem #prolet,body.zem #rada{display:none}
 #podz{bottom:calc(var(--dole,52px) + 30px)!important}.stM{padding-left:4px;z-index:1}.podzemi .st:not(.stM,.spojP){opacity:0;pointer-events:none}.podzemi h1,.podzemi #zdr{color:#fff;text-shadow:0 0 10px #0b1533}.podzemi #rada{display:none}body.zem #podz,#panel:not([hidden])~#podz{display:none}
 body.jede>:not(#scena,#jizda,#jizdaK,#jizdaP,dialog,script){display:none!important}
 @media(max-width:700px){#podz,#jizda{left:10px;right:10px;transform:none;width:auto;max-width:none;padding:8px}#jizda{bottom:14px}#podz span,#jizda span{width:100%;text-align:center;margin:0}#podz button,#jizda button{padding:0 12px;font-size:15px}.podzemi #ovl{bottom:190px}}
+
+/* když hraje orloj, popisky nepřekážejí */
+#stitky{transition:opacity .4s}body.orloj #stitky{opacity:0;pointer-events:none}
