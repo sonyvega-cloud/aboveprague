@@ -10,4 +10,10 @@ Osy ulic z OpenStreetMap přes Overture Maps (ODbL). Kreslí je `praha-test/siln
 - Po nové verzi `d/okoli/`, `d/steny.bin` nebo `d/mosty.bin` pusť obojí znovu.
 - Počet pruhů je z OSM (Daylight v1.58, stav asi 2024), známý skoro u všech dálnic, okruhů a hlavních ulic. Šířka se z něj počítá, u malých ulic je odhad podle významu.
 - Připojovací pruh se pozná z `turn:lanes`, posun osy z `placement`. Svodidla jsou dopočtená doprostřed mezi protisměrné pásy dálnic a okruhů.
-- Mimo centrum leží silnice i na mostech na terénu. Nadjezdy, estakády, mosty a portály dodá kolega jako modely.
+
+## Mosty, nadjezdy a silniční tunely (modely od kolegy)
+
+- Modely jsou v `praha-test/konstrukce/` (od kolegy beze změny), zapojuje je `praha.js`. Silnice po nich, výřezy země a chůzi tunelem dělá `praha-test/konstrukce-cesty.js`.
+- Po nové předávce: zkopírovat `*.js`, dlaždice z `okoli-dlazdice/` do nové složky `d/okoli-k…/` (seznam `BEZ` v `okoli.js`), pak `python3 konstrukce.py <mostovky.json> <konstrukce.json ze zadání> ../praha-test/d` a nakonec `silnice.py`, který na hotových konstrukcích silnici z terénu odebere.
+- Složky `konstrukce-1`, `okoli-k1` a `silnice-…` mají mezipaměť na rok, po změně dat je přejmenovat.
+- Kde konstrukce ještě není, leží silnice mimo centrum na terénu.
