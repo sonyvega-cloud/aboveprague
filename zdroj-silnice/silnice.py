@@ -1,21 +1,22 @@
-# Silnice celé Prahy -> praha-test/d/silnice-1/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
+# Silnice celé Prahy -> praha-test/d/silnice-2/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
 # python3 silnice.py <praha-test/d> <domy1m.bin z domy1m.mjs> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy
 # Zdroj OpenStreetMap přes Overture Maps (ODbL). Šířka je podle významu ulice, kde ji OSM zná, tak skutečná; všude se zúží, aby vozovka nelezla do domů.
-# Soubor (gzip): uint32 počet kusů; pak sloupce: kód u8, půl šířky dm u8, počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
+# Soubor (gzip): uint32 počet kusů; pak sloupce: druh u8, příznaky u8, půl šířky dm u8, počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
 # První bod kusu je přírůstek od prvního bodu předchozího kusu, na začátku od středu dlaždice (c.bin a o.bin od středu mapy, o.bin v metrech).
-# Kód: dolní 4 bity druh (viz DRUH v silnice.js), +16 přechod pro chodce, +32 bez čar (křižovatka, tramvaj), +64 na mostovce, +128 dlažba (jen druhy 0 až 2)
+# Druh viz druh(). Příznaky: 1 přechod pro chodce, 2 bez čar (křižovatka, tramvaj), 4 na mostovce, 8 dlažba (jen druhy 0 až 2)
+# Čára jde po směru jízdy; kde je připojovací pruh nebo lichý počet pruhů, tak, aby byl zvláštní pruh vpravo
 import sys, os, json, gzip, pickle, math, struct, collections
 import numpy as np, shapely
 from shapely import wkb
 from shapely.ops import substring, linemerge
 from scipy.ndimage import distance_transform_edt as edt
-d = sys.argv[1].rstrip('/') + '/'; VYD = sys.argv[3] if len(sys.argv) > 3 else '2026-12-16.0'; KES = os.environ.get('KES', '/tmp/silnice-kes.pkl')
+d = sys.argv[1].rstrip('/') + '/'; VYD = sys.argv[3] if len(sys.argv) > 3 else '2026-12-16.0'; KES = os.environ.get('KES', '/tmp/silnice-kes2.pkl')
 M, O = json.load(open(d + 'meta.json')), json.load(open(d + 'okoli/okoli.json')); SX, SZ, TL = M['SX'], M['SZ'], O['TL']; HX, HZ = SX / 2, SZ / 2
 if not os.path.exists(KES):
     import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs
     b = lambda a: pc.field('bbox', a); s3 = fs.S3FileSystem(anonymous=True, region='us-west-2')
     t = ds.dataset(f'overturemaps-us-west-2/release/{VYD}/theme=transportation/type=segment', filesystem=s3, format='parquet').to_table(
-        columns=['subtype', 'class', 'subclass', 'road_flags', 'road_surface', 'width_rules', 'access_restrictions', 'connectors', 'geometry'],
+        columns=['subtype', 'id', 'class', 'subclass', 'road_flags', 'road_surface', 'width_rules', 'access_restrictions', 'connectors', 'geometry'],
         filter=(b('xmin') < 14.73) & (b('xmax') > 14.20) & (b('ymin') < 50.20) & (b('ymax') > 49.92) & (pc.field('subtype') != 'water')).to_pylist()
     pickle.dump(t, open(KES, 'wb'))
 t = pickle.load(open(KES, 'rb')); print('úseků', len(t))
@@ -49,53 +50,120 @@ def naMoste(h):
     return ok.all() and MOST[v, u].sum() > 1
 
 # ---------- šířky a druhy ----------
+# jen odhad tam, kde počet pruhů neznáme: (obousměrná, jednosměrná)
 SIR = dict(motorway=(12, 11), trunk=(13, 9.5), primary=(13, 8.5), secondary=(11, 7), tertiary=(8.5, 5.5), unclassified=(6, 4.5), residential=(6.5, 4.8), living_street=(5, 4.2), service=(4, 3.2))
 TON = dict(motorway=4, trunk=4, primary=3, secondary=3, tertiary=2, unclassified=1, residential=1, living_street=1, service=0)
-def druh(tr, jed, w, odb):
+PRUH = dict(motorway=(3.6, 2.6), trunk=(3.4, 1.3), primary=(3.2, .8), secondary=(3.1, .8), tertiary=(3, .6))   # šířka pruhu a krajnice dohromady
+def druh(tr, jed, n, aux):
+    """0 příjezdová, 1 místní, 2 sběrná bez čar, 3 se středovou; 4 + typ hlavní, 17 + typ dálnice a okruh, 30 svodidla
+    typ: 0 bez čar, 1 až 5 obousměrná se 2 až 6 pruhy, 6 až 9 jednosměrná se 2 až 5, 10 až 12 se 2 až 4 průběžnými a jedním připojovacím (vpravo)"""
     if tr < 2: return tr
-    if jed: p = 0 if w < 5.6 else 3 if w < 9.1 else 4      # 0 bez čar, 3 dva pruhy, 4 tři pruhy jedním směrem
-    else: p = 0 if w < 5.4 else 1 if w < 10 else 2         # 1 středová čára, 2 čtyři pruhy
-    return {2: {0: 2, 1: 3, 2: 3, 3: 3, 4: 3}, 3: {0: 4, 3: 5, 1: 6, 2: 7, 4: 8}, 4: {0: 9, 1: 10, 2: 10, 3: 11, 4: 12}}[tr][p]
+    if jed: t = 0 if n < 2 else 9 + min(n - 2, 3) if aux and n > 2 else 4 + min(n, 5)
+    else: t = 0 if n < 2 else min(n, 6) - 1
+    return 2 + t if tr == 2 and t < 2 else (17 if tr == 4 else 4) + t
 TRAM = shapely.STRtree([car(a) for a in t if a['class'] == 'tram']); KRIZ = [car(a) for a in t if a['subclass'] == 'crosswalk']
-S, UZ = [], collections.defaultdict(list)
+ZN = json.load(gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pruhy.json.gz')))  # id úseku -> [od, do, značky OSM]
+S, UZ = [], collections.defaultdict(list); zna = 0
+def cislo(v):
+    try: return float(str(v).split(';')[0].replace(',', '.').replace('m', ''))
+    except ValueError: return None
+def posun(q, jed, n, lw):
+    """o kolik metrů vpravo od čáry v OSM je střed vozovky"""
+    if not jed or n < 2 or ':' not in q.get('placement', ''): return 0.
+    k, i = q['placement'].split(':'); i = cislo(i)
+    if i is None or i > n: return 0.
+    return (n / 2 - {'right_of': i, 'left_of': i - 1, 'middle_of': i - .5}.get(k, n / 2)) * lw
 for a in t:
     c = a['class']
     if a['subtype'] != 'road' or c not in SIR: continue
-    jed = any(r['access_type'] == 'denied' and (r['when'] or {}).get('heading') == 'backward' and not (r['when'] or {}).get('mode') and not r['between'] for r in a['access_restrictions'] or [])
-    odb = a['subclass'] == 'link'; w = SIR[c][jed]
-    if odb: w = 5.2 if jed else 7
-    if a['subclass'] in ('driveway', 'parking_aisle', 'alley'): w = min(w, 3.4)
-    for r in a['width_rules'] or []:
-        if not r['between'] and 2.4 <= r['value'] <= 24: w = float(r['value'])
-    g = car(a); L = [0., 1.]; F = [(r['between'] or [0, 1], r['values']) for r in a['road_flags'] or []]
-    for p, _ in F: L += p
-    L = sorted(set(L)); s = dict(c=c, jed=jed, dl=any(r['value'] == 'paving_stones' for r in a['road_surface'] or []), w=w, odb=odb, tr=TON[c], g=g, h=[])
-    for p, q in zip(L, L[1:]):
-        v = [x for (e, f), y in F if e <= (p + q) / 2 <= f for x in y]
-        if (q - p) * g.length < .3 or {'is_tunnel', 'is_under_construction', 'is_abandoned', 'is_indoor'} & set(v): continue
-        s['h'].append((p * g.length, q * g.length, 'is_bridge' in v))
-    i = len(S); S.append(s)
-    for k in a['connectors'] or []: UZ[k['connector_id']].append((i, k['at'] * g.length))
-print('silnic', len(S))
+    jed0 = any(r['access_type'] == 'denied' and (r['when'] or {}).get('heading') == 'backward' and not (r['when'] or {}).get('mode') and not r['between'] for r in a['access_restrictions'] or [])
+    odb = a['subclass'] == 'link'; g0 = car(a); tr = TON[c]
+    U_ = [u for u in ZN.get(a['id'], []) if (u[1] - u[0]) * g0.length > .5] or [[0, 1, {}]]; U_[0][0] = 0; U_[-1][1] = 1
+    for x, y in zip(U_, U_[1:]): x[1] = y[0]
+    F = [(r['between'] or [0, 1], r['values']) for r in a['road_flags'] or []]; sw = next((float(r['value']) for r in a['width_rules'] or [] if not r['between'] and 2.4 <= r['value'] <= 24), None)
+    for cis, (p0, p1, q) in enumerate(U_):
+        g = substring(g0, p0 * g0.length, p1 * g0.length)
+        if g.length < .2: continue
+        jed = jed0 or q.get('oneway') in ('yes', '-1'); n = cislo(q.get('lanes')); n = int(n) if n and 1 <= n <= 8 else None; lw, kr = PRUH.get(c, (2.9, .8)); w = SIR[c][jed]; zna += n is not None
+        if odb: w = 5.2 if jed else 7
+        if a['subclass'] in ('driveway', 'parking_aisle', 'alley'): w = min(w, 3.4)
+        elif n:
+            v = n * lw + kr
+            if odb and n == 1: v = 5.2
+            w = v if n > 2 or tr == 4 or jed and n > 1 else max(v, .8 * w) if not jed and n == 2 and tr > 1 else 4.4 if not jed and n == 1 and tr else max(v, w) if n == 2 else w
+        ws = cislo(q.get('width')) or sw
+        if ws and 2.4 <= ws <= 30: w = ws
+        nn = n or (1 if jed else 2 if tr > 1 and w > 5.4 else 1); aux, oto = 0, False
+        if jed and tr > 2 and nn > 2:
+            L = q.get('turn:lanes', '').split('|')
+            if len(L) == nn:
+                if L[-1] in ('merge_to_left', 'slight_right'): aux = 1
+                elif L[0] in ('merge_to_right', 'slight_left'): aux, oto = 1, True
+        if not jed and nn in (3, 5):
+            vp = cislo(q.get('lanes:forward')); oto = vp is not None and vp > nn // 2
+        d_ = {x for x in (q.get('surface'),) if x}; dl = bool(d_ & {'sett', 'cobblestone', 'paving_stones', 'unhewn_cobblestone'}) if d_ else any(r['value'] == 'paving_stones' for r in a['road_surface'] or [])
+        s = dict(c=c, jed=jed, dl=dl, w=w, n=nn, aux=aux, oto=oto, odb=odb, tr=tr, g=g, off=posun(q, jed, nn, lw), h=[], tap=[None, None])
+        L = sorted({0., 1.} | {min(max((x - p0) / (p1 - p0), 0), 1) for (e, f), _ in F for x in (e, f)})
+        for p, r in zip(L, L[1:]):
+            m = p0 + (p + r) / 2 * (p1 - p0); v = [x for (e, f), y in F if e <= m <= f for x in y]
+            if (r - p) * g.length < .3 or {'is_tunnel', 'is_under_construction', 'is_abandoned', 'is_indoor'} & set(v): continue
+            s['h'].append((p * g.length, r * g.length, 'is_bridge' in v))
+        i = len(S); S.append(s)
+        if cis: UZ[a['id'], cis].append((i, 0.))
+        if cis + 1 < len(U_): UZ[a['id'], cis + 1].append((i, g.length))
+        for k in a['connectors'] or []:
+            if p0 <= k['at'] <= p1: UZ[k['connector_id']].append((i, (k['at'] - p0) / (p1 - p0) * g.length))
+print('silnic', len(S), 'známý počet pruhů', zna)
+# protisměrné pásy se nesmí překrývat
+ose = lambda s: s['g'].offset_curve(s['off']) if abs(s['off']) > .2 and s['g'].length > 2 else s['g']
+for s in S: s['o'] = ose(s); s['o'] = s['g'] if s['o'].is_empty or s['o'].geom_type != 'LineString' else s['o']
+PAS = [s for s in S if s['jed'] and s['tr'] > 2 and not s['odb']]; PT = shapely.STRtree([s['o'] for s in PAS])
+def smer(g, at): a, b = g.interpolate(max(0, at - 3)), g.interpolate(at + 3); l = math.hypot(b.x - a.x, b.y - a.y) or 1; return (b.x - a.x) / l, (b.y - a.y) / l
+def protejsi(s, at, mez=40):
+    """nejbližší opačný pás: (vzdálenost, jeho úsek, bod na něm)"""
+    p = s['o'].interpolate(at); u = smer(s['o'], at); o = None
+    for j in PT.query(p, 'dwithin', mez):
+        r = PAS[j]
+        if r is s or r['tr'] != s['tr']: continue
+        k = r['o'].project(p); q = r['o'].interpolate(k); v = smer(r['o'], k); D = p.distance(q)
+        if u[0] * v[0] + u[1] * v[1] < -.9 and D > 1 and abs((q.x - p.x) * u[0] + (q.y - p.y) * u[1]) < .35 * D and (o is None or D < o[0]): o = (D, r, q)
+    return o
+zu = 0
+for s in PAS:
+    V_ = [protejsi(s, s['o'].length * f) for f in (.25, .5, .75)]; V_ = [v for v in V_ if v]
+    if V_:
+        D, r, _ = min(V_, key=lambda v: v[0]); m = s['w'] + r['w']
+        if m / 2 > D - .5: s['w2'] = s['w'] * max(.72, (D - .5) * 2 / m); zu += 1
+for s in PAS: s['w'] = s.pop('w2', s['w'])
+print('pásy zúžené kvůli protisměru', zu, 'z', len(PAS))
 # zúžení mezi domy
 P, I = [], []
 for i, s in enumerate(S):
-    n = max(2, int(s['g'].length / 5)); P += [s['g'].interpolate((k + .5) / n, normalized=True).coords[0] for k in range(n)]; I += [i] * n
+    n = max(2, int(s['o'].length / 5)); P += [s['o'].interpolate((k + .5) / n, normalized=True).coords[0] for k in range(n)]; I += [i] * n
 P, I = np.array(P), np.array(I); V = vzd(P[:, 0], P[:, 1]); zac = np.searchsorted(I, np.arange(len(S) + 1)); uz = 0
 for i, s in enumerate(S):
     v = np.percentile(V[zac[i]:zac[i + 1]], 20); m = max(2.4, 2 * (v - (.9 if s['tr'] else .4)))
     if v > .8 and m < s['w']: s['w'] = m; uz += 1                      # v <= .8: průjezd domem, tam dům kryje všechno
-    s['k'] = druh(s['tr'], s['jed'], s['w'], s['odb'])
+    if s['w'] / s['n'] < 2.35: s['n'] = 1
+    s['k'] = druh(s['tr'], s['jed'], s['n'], s['aux'])
 print('zúženo', uz)
-# místa bez čar: křižovatky a tramvajový pás
+CARY = lambda k: k == 3 or 4 < k < 17 or 17 < k < 30
+# místa bez čar: křižovatky a tramvajový pás; plynulé rozšíření tam, kde přibývá pruh
 for s in S: s['bez'] = []
+nab = 0
 for L in UZ.values():
     L = [(i, at) for i, at in L if S[i]['tr']]; kon = lambda i, at: 1 if at < .1 or at > S[i]['g'].length - .1 else 2
+    D = [i for i, at in L if at > S[i]['g'].length - .1 and S[i]['jed'] and S[i]['tr'] > 1]; B = [i for i, at in L if at < .1 and S[i]['jed'] and S[i]['tr'] > 1]
+    for D_, B_ in ([(D, B)] if len(D) == 1 == len(B) else [([i for i in D if not S[i]['odb']], [i for i in B if not S[i]['odb']])]):
+        if len(D_) == 1 == len(B_) and D_ != B_:
+            a, b = S[D_[0]], S[B_[0]]
+            if abs(a['w'] - b['w']) > .8: u, v, e = (a, b, 1) if a['w'] > b['w'] else (b, a, 0); u['tap'][e] = v; nab += 1
     if sum(kon(*q) for q in L) < 3: continue
-    vel = sum(kon(*q) for q in L if S[q[0]]['tr'] > 1) > 2
+    vel = sum(kon(*q) for q in L if S[q[0]]['tr'] > 1) > 2; dal = any(S[i]['c'] == 'motorway' or S[i]['c'] == 'trunk' for i, _ in L) and all(S[i]['jed'] for i, _ in L)
     for i, at in L:
-        if S[i]['k'] in (0, 1, 2, 4, 9): continue
+        if not CARY(S[i]['k']) or dal and not S[i]['odb']: continue       # u nájezdů na dálnici čáry pokračují
         o = [S[j]['w'] for j, _ in L if j != i]; r = (max(o) if o else S[i]['w']) / 2 + (5 if vel else 1.5); S[i]['bez'].append((at - r, at + r))
+print('rozšíření', nab)
 # přechody
 ST = shapely.STRtree([s['g'] for s in S]); np_ = 0
 for s in S: s['pr'] = []
@@ -106,27 +174,67 @@ for h in KRIZ:
         q = h.intersection(s['g']); q = q if q.geom_type == 'Point' else q.centroid; at = s['g'].project(q)
         if all(abs(at - u) > 7 for u in s['pr']): s['pr'].append(at); np_ += 1
 print('přechodů', np_)
-V = collections.defaultdict(list)                                        # (kód, půl šířky dm) -> čáry
+V = collections.defaultdict(list)                                        # (druh, příznaky, půl šířky dm) -> čáry po směru
+def oblast(s, p, q):
+    """kus osy vozovky od p do q; kde pruh přibývá nebo mizí, po krocích: (od, do, půl šířky dm, posun, druh, otočit)"""
+    L = [(p, q, None)]; G_ = s['g'].length
+    for e in (0, 1):
+        v = s['tap'][e]
+        if v is None: continue
+        D = min(30., G_ * (.45 if s['tap'][1 - e] is not None else .9)); N = max(2, round((s['w'] - v['w']) / .5)); O_ = []
+        for a, b, x in L:
+            h = [a, b] + [u for u in (D * i / N if e == 0 else G_ - D * i / N for i in range(N + 1)) if a < u < b]; h.sort()
+            for a_, b_ in zip(h, h[1:]): m = (a_ + b_) / 2; m = m if e == 0 else G_ - m; O_.append((a_, b_, (v, (m // (D / N) + .5) / N) if m < D else x))
+        L = O_
+    for a, b, x in L:
+        if x is None: yield a, b, s['w'], s['off'], s['k'], s['oto']
+        else:
+            v, f = x; l0, r0 = v['off'] - v['w'] / 2, v['off'] + v['w'] / 2; l1, r1 = s['off'] - s['w'] / 2, s['off'] + s['w'] / 2; l, r = l0 + (l1 - l0) * f, r0 + (r1 - r0) * f
+            yield a, b, r - l, (l + r) / 2, v['k'] if v['tr'] == s['tr'] else s['k'], v['oto']
 for s in S:
-    g, hw = s['g'], max(12, round(s['w'] * 5)); R = {0., g.length}
+    g = s['g']; R = {0., g.length}
     for p, q, _ in s['h']: R |= {p, q}
     for p, q in s['bez']: R |= {min(max(p, 0), g.length), min(max(q, 0), g.length)}
     for at in s['pr']: R |= {max(at - 2, 0), min(at + 2, g.length)}
-    if s['k'] in (3, 5, 6, 7, 8, 10, 11, 12): R |= {float(x) for x in np.arange(40, g.length - 20, 40)}
+    if CARY(s['k']): R |= {float(x) for x in np.arange(40, g.length - 20, 40)}
     R = sorted(R)
     for p, q in zip(R, R[1:]):
         if q - p < .05: continue
         m = (p + q) / 2; u = [b for e, f, b in s['h'] if e <= m <= f]
         if not u: continue
-        h = substring(g, p, q); k = s['k']; most = u[0] and naMoste(h)
-        if any(abs(m - at) < 2 for at in s['pr']): k |= 16
-        elif (k & 15) in (3, 5, 6, 7, 8, 10, 11, 12) and (any(e < m < f for e, f in s['bez']) or len(TRAM.query(h.interpolate(.5, normalized=True), 'dwithin', 3.2))): k |= 32
-        if s['dl'] and s['k'] < 3: k |= 128
-        V[k | (64 if most else 0), hw].append(h)
+        for a, b, w, off, k, oto in oblast(s, p, q):
+            h = substring(g, a, b)
+            if abs(off) > .15 and h.length > .3:
+                o = h.offset_curve(off)
+                if o.geom_type == 'LineString' and not o.is_empty: h = o
+            f = 0; most = u[0] and naMoste(h)
+            if any(abs(m - at) < 2 for at in s['pr']): f |= 1
+            elif CARY(k) and (any(e < (a + b) / 2 < f_ for e, f_ in s['bez']) or len(TRAM.query(h.interpolate(.5, normalized=True), 'dwithin', 2.2 if s['n'] > 2 else 3.2))): f |= 2
+            if s['dl'] and k < 3: f |= 8
+            V[k, f | (4 if most else 0), max(12, round(w * 5))].append(h.reverse() if oto else h)
+# svodidla mezi pásy dálnic a okruhů
+SV, VSE, ST_ = [], [s['g'] for s in S if s['tr'] and not (s['jed'] and s['tr'] == 4)], None; ST_ = shapely.STRtree(VSE)
+for s in PAS:
+    if s['tr'] < 4: continue
+    L = []; G_ = s['o'].length; n = max(1, round(G_ / 12))
+    def konec():
+        global L
+        if len(L) > 1: SV.append(shapely.LineString(L))
+        L = []
+    for i in range(n + 1):
+        at = G_ * i / n; v = protejsi(s, at, 32); m = at / G_ * s['g'].length; ven = not any(e - .1 <= m <= f for e, f, _ in s['h'])
+        if v is None or ven: konec(); continue
+        D, r, q = v; p = s['o'].interpolate(at); mez = D - s['w'] / 2 - r['w'] / 2
+        if not 1.4 < mez < 9 or (id(s) > id(r)): konec(); continue
+        f = (s['w'] / 2 + mez / 2) / D; L.append((p.x + (q.x - p.x) * f, p.y + (q.y - p.y) * f))
+    konec()
+SV = [h for h in SV if not len(ST_.query(h, 'intersects'))]
+for h in SV: V[30, 0, 6].append(h)
+print('svodidla km', round(sum(h.length for h in SV) / 1000, 1))
 K = []
-for (k, hw), L in V.items():
-    m = L if k & 16 else shapely.get_parts(linemerge(shapely.MultiLineString(L))); K += [(k, hw, g) for g in shapely.simplify(m, .12)]
-pickle.dump(K, open('/tmp/silnice-kusy.pkl', 'wb')); print('kusů', len(K), collections.Counter(k & 15 for k, _, _ in K)); G = [g for *_, g in K]; T = shapely.STRtree(G)
+for (k, f, hw), L in V.items():
+    m = L if f & 1 else shapely.get_parts(linemerge(shapely.MultiLineString(L), directed=True)); K += [(k | f << 5, hw, g) for g in shapely.simplify(m, .12)]
+pickle.dump(K, open('/tmp/silnice-kusy.pkl', 'wb')); print('kusů', len(K), sorted(collections.Counter(k & 31 for k, _, _ in K).items())); G = [g for *_, g in K]; T = shapely.STRtree(G)
 def zapis(f, L, cx=0, cz=0, kr=.1):
     """L = [(kód, hw, body)]; řadí podle místa, ať se to dobře balí"""
     B = [(k, hw, np.round((b - [cx, cz]) / kr).astype(int)) for k, hw, b in L]; B = [(k, hw, b[np.r_[True, (np.diff(b, axis=0) != 0).any(1)]]) for k, hw, b in B]; B = [q for q in B if len(q[2]) > 1]
@@ -134,7 +242,7 @@ def zapis(f, L, cx=0, cz=0, kr=.1):
     A, pr = [], np.zeros(2, int)
     for *_, b in B: A.append(np.diff(np.r_[[pr], b], axis=0)); pr = b[0]
     u = lambda a: np.r_[a & 255, a >> 8].astype('u1').tobytes(); zz = lambda a: (a << 1) ^ (a >> 63); A = np.concatenate(A) if A else np.zeros((0, 2), int); assert not len(A) or zz(A).max() < 65536, f
-    o = gzip.compress(struct.pack('<I', len(B)) + bytes(k for k, _, _ in B) + bytes(h for _, h, _ in B) + u(np.array([len(b) for *_, b in B], int)) + u(zz(A[:, 0])) + u(zz(A[:, 1])), 9, mtime=0); open(f, 'wb').write(o); return len(o)
+    o = gzip.compress(struct.pack('<I', len(B)) + bytes(k & 31 for k, _, _ in B) + bytes(k >> 5 for k, _, _ in B) + bytes(h for _, h, _ in B) + u(np.array([len(b) for *_, b in B], int)) + u(zz(A[:, 0])) + u(zz(A[:, 1])), 9, mtime=0); open(f, 'wb').write(o); return len(o)
 def vyrez(x0, z0, x1, z1, jen=None):
     R = shapely.box(x0, z0, x1, z1); L = []
     for i in T.query(R, 'intersects'):
@@ -142,7 +250,7 @@ def vyrez(x0, z0, x1, z1, jen=None):
         for h in shapely.get_parts(shapely.intersection(G[i], R)):
             if h.geom_type == 'LineString': L.append((K[i][0], K[i][1], np.array(h.coords)))
     return L
-V = d + 'silnice-1/'; os.makedirs(V, exist_ok=True)
+V = d + 'silnice-2/'; os.makedirs(V, exist_ok=True)
 print('centrum', zapis(V + 'c.bin', vyrez(-HX - 16, -HZ - 16, HX + 16, HZ + 16)))
 b, mx = 0, 0
 for k in O['d']:
@@ -150,8 +258,8 @@ for k in O['d']:
 print('okolí', b, 'největší', mx)
 U = shapely.union_all([shapely.box(int(a) * 1000, int(c) * 1000, int(a) * 1000 + 1000, int(c) * 1000 + 1000) for a, c in (k.split('_') for k in O['d'])]); L = collections.defaultdict(list)
 for k, hw, g in K:
-    if k & 15 >= 2 and U.intersects(g): L[2 if k & 15 < 4 else 5 if k & 15 < 9 else 9].append(shapely.intersection(g, U))
+    if 2 <= k & 31 < 30 and U.intersects(g): L[2 if k & 31 < 4 else 4 if k & 31 < 17 else 17].append(shapely.intersection(g, U))
 Q = []
 for k, v in L.items():
-    for g in shapely.get_parts(shapely.simplify(linemerge(shapely.MultiLineString([h for g in v for h in shapely.get_parts(g) if h.geom_type == 'LineString'])), 2.5)): Q.append((k, {2: 40, 5: 55, 9: 65}[k], np.array(g.coords)))
+    for g in shapely.get_parts(shapely.simplify(linemerge(shapely.MultiLineString([h for g in v for h in shapely.get_parts(g) if h.geom_type == 'LineString'])), 2.5)): Q.append((k, {2: 40, 4: 55, 17: 65}[k], np.array(g.coords)))
 print('obzor', zapis(V + 'o.bin', Q, kr=1))
