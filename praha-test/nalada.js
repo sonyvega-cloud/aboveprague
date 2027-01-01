@@ -15,7 +15,7 @@ export const koruny = (m, snih) => snih ? SNIH : OBD[m] === 'zima' ? HOLE : STRO
 export const STROMY = [SNIH, SNIH, ['#98a566', '#a89f70', '#8b9a5b', '#b3b477', '#a3a86a'], ['#8cc45c', '#a3cf6b', KVET.r, '#7fb856', '#98ca64', KVET.b, '#b4d67a', '#86bf59', KVET.s], ['#6fb650', '#82c25a', '#61a84a', '#94cc66', '#76ba54', '#8ac75f', KVET.b], LETO, LETO, ['#649c4a', '#78ac52', '#568e46', '#8fb55a'],
   ['#7ba34a', '#93b04f', '#6a9848', '#c3b24a', '#86a84c'], ['#dd9a35', '#c9622f', '#e5b93f', '#a6a043', '#d27d31', '#b94e2c', '#ecc650'], ['#a9713c', '#8d6a44', '#b9853f', '#9a5b38', '#a38a54'], SNIH];
 const TRAVA = ['#a9a67c', '#aaa87a', '#a9b96e', '#97c964', '#8dc962', '#8fc264', '#8fc264', '#a0bf64', '#9dbb62', '#a9b162', '#a6a46c', '#a8a67a'];
-const ZEM = { dlazba: '#e2d6be', silnice: '#c5bba9', voda: '#4fb3d9' }, ZEM_Z = { dlazba: '#dad2c2', silnice: '#bdb6aa', voda: '#6199b8' }, ZEM_S = { dlazba: '#d6dce1', silnice: '#b4bcc4', voda: '#6fa9c9', trava: '#f4f8fb' };
+const ZEM = { dlazba: '#e2d6be', silnice: '#c5bba9', ulicka: '#b5ada0', hlavni: '#a0988d', cara: '#f6edd8', voda: '#4fb3d9' }, ZEM_Z = { dlazba: '#dad2c2', silnice: '#bdb6aa', ulicka: '#aea79d', hlavni: '#9b948a', cara: '#f3ead6', voda: '#6199b8' }, ZEM_S = { dlazba: '#d6dce1', silnice: '#b4bcc4', ulicka: '#bcc4cb', hlavni: '#9da3a8', cara: '#f6f3ea', voda: '#6fa9c9', trava: '#f4f8fb' };
 // snih 0 až 1: kolik země je pod sněhem; o tom, jestli leží, rozhodují data ČHMÚ nebo ruční volba, ne měsíc
 export const barvy = (m, snih = 0) => { const z = { trava: TRAVA[m], ...(OBD[m] === 'zima' ? ZEM_Z : ZEM) }; for (const k in z) z[k] = mich(z[k], ZEM_S[k], snih); return z };
 
