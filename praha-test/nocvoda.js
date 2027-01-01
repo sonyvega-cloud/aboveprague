@@ -58,7 +58,7 @@ totalEmissiveRadiance+=vo*directionalLights[0].color*(pow(od,420.)*.5*(.35+.65*m
 #endif
 // noční odrazy: světlo lampy za vodou se protáhne směrem k divákovi
 if(noc>.02){vec2 ko=vec2(-da.y,da.x);vec3 od2=vec3(0.);for(int i=0;i<9;i++){float f=(float(i)+.5)/9.,vy=mix(2.,26.,f*f);vec2 g=wG+da*min(vy/el*1.1,260.)+ko*(n.x*1.6+n.y*1.1)*(1.+f*2.);
-vec2 L=texture2D(lampT,g/vec2(${SX},${SZ})+.5).rg;od2+=(L.r+L.g*.8)*(1.-f*.72)*vec3(1.,.62-.06*f,.27);}
+vec2 L=step(abs(g.x),${SX / 2})*step(abs(g.y),${SZ / 2})*texture2D(lampT,g/vec2(${SX},${SZ})+.5).rg;od2+=(L.r+L.g*.8)*(1.-f*.72)*vec3(1.,.62-.06*f,.27);}
 totalEmissiveRadiance+=vo*noc*od2*.3*(.72+.5*clamp(n.x+n.y,-1.,1.))*(.45+.55*fr+.25*(1.-el));}}
 `;
 
