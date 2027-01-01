@@ -106,6 +106,10 @@ for sh, p in body.items():
     if sh in chci: cary[chci[sh]] += kusy
     cesty[sh] = [round(c) for k in kusy for c in k]
 
+# tunely metra (praha-test/metro.js) počítají s čárou A a B od západu, C od severu; pořadí směrů v PID se mění
+for l in linky.values():
+    if l['d'] == 'metro': cary[l['i']].sort(key=lambda u: u[1] if l['n'] == 'C' else u[0])
+
 # služby se stejnými dny sloučit
 dny = [DNES + timedelta(i) for i in range(-1, 41)]
 posl = datetime.strptime(next(cti('feed_info.txt'))['feed_end_date'], '%Y%m%d').date()   # dál už řády nejsou úplné
