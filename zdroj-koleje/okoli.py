@@ -1,6 +1,6 @@
 # Koleje širší Prahy (za okrajem podrobného centra) -> praha-test/d/koleje-okoli.bin
-# python3 okoli.py <složka d> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy; d/okoli/ už musí být na místě
-# Výšky se počítají rovnou tady, nad tím samým terénem po 20 m, který mapa v okolí kreslí (d/okoli/*.d).
+# python3 okoli.py <složka d> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy; d/okoli3/ už musí být na místě
+# Výšky se počítají rovnou tady, nad tím samým terénem po 20 m, který mapa v okolí kreslí (d/okoli3/*.d).
 # Výstup (gzip JSON): { k: [[druh, x, z, y, dx, dz, dy, ...], ...], n: [[x, z, y, dx, dz, dy, ...], ...], p: [[x, z, y, úhel, půl šířky], ...] }, vše v decimetrech
 # druh 0 tramvaj, 2 železnice, 3 železnice mimo provoz, 4 tramvaj bez provozu; +10 úsek na mostě, +20 v tunelu (nekreslí se, jen vede vozy); n nástupiště; p portály tunelů
 import collections, csv, glob, gzip, heapq, io, json, math, os, pickle, sys, zipfile, urllib.request
@@ -10,7 +10,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
 d = sys.argv[1].rstrip('/') + '/'; VYD = sys.argv[2] if len(sys.argv) > 2 else None; KES = os.environ.get('KES', '/tmp/ok/')
-M, O = json.load(open(d + 'meta.json')), json.load(open(d + 'okoli/okoli.json'))
+M, O = json.load(open(d + 'meta.json')), json.load(open(d + 'okoli3/okoli.json'))
 W, H, TL = M['SX'] / 2, M['SZ'] / 2, O['TL']
 
 # ---------- zdroje ----------
@@ -32,7 +32,7 @@ body = lambda a: pole(shapely.get_coordinates(wkb.loads(a['geometry'])))
 NX, NZ = (O['I1'] - O['I0']) * 50 + 1, (O['J1'] - O['J0']) * 50 + 1
 T = np.full((NZ, NX), np.nan)
 for k in O['d']:
-    i, j = map(int, k.split('_')); b = gzip.decompress(open(f'{d}okoli/{k}.d', 'rb').read())
+    i, j = map(int, k.split('_')); b = gzip.decompress(open(f'{d}okoli3/{k}.d', 'rb').read())
     h = np.cumsum(np.frombuffer(b, '<i2', 2601, 4).reshape(51, 51), axis=1) / 10
     T[(j - O['J0']) * 50:(j - O['J0']) * 50 + 51, (i - O['I0']) * 50:(i - O['I0']) * 50 + 51] = h
 def zem(x, z):

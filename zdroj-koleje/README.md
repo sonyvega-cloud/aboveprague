@@ -11,6 +11,6 @@
 ## Širší Praha
 
 - `okoli.py` složí `praha-test/d/koleje-okoli.bin`: `pip install pyarrow shapely numpy scipy`, pak `python3 zdroj-koleje/okoli.py praha-test/d`. Stažená data nechává v `/tmp/ok/` (proměnná `KES`), pro nová ji vyprázdnit.
-- Výšky počítá nad terénem po 20 m z `d/okoli/*.d`. Po nové verzi okolí je proto potřeba skript pustit znovu.
+- Výšky počítá nad terénem po 20 m z `d/okoli3/*.d`. Po nové verzi okolí je proto potřeba skript pustit znovu.
 - Kreslí je `praha-test/koleje-okoli.js`, volá ho `okoli.js` s každou dlaždicí. Na hranici centra se výška srovná s `koleje.js`.
 - Mosty v okolí tu nejsou jako stavby, trať na nich má jen tenkou desku a vede rovně mezi konci. Až přijdou modely mostů, výšku tratě srovnat s jejich mostovkou.

@@ -1,5 +1,5 @@
 import fs from 'fs';import zlib from 'zlib';// půdorysy domů po metru pro silnice.py : node domy1m.mjs <praha-test/> <výstup.bin>
-const P=process.argv[2].replace(/\/*$/,'/'),O=P+'d/okoli/',M=JSON.parse(fs.readFileSync(O+'okoli.json'));
+const P=process.argv[2].replace(/\/*$/,'/'),O=P+'d/okoli3/',M=JSON.parse(fs.readFileSync(O+'okoli.json'));
 const tx=fs.readFileSync(P+'praha.js','utf8'),o0=tx.indexOf('const rozbal = '),rozbal=new Function(tx.slice(o0,tx.indexOf('\nconst ',o0+5))+'\n;return rozbal')();
 // pudorysy domu po metru (bity) pro celou mrizku; druh 2/3 zvlast
 const W=(M.I1-M.I0)*1000,H=(M.J1-M.J0)*1000,G=new Uint8Array(W*H/8),C={};

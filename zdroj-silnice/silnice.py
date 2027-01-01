@@ -11,7 +11,7 @@ from shapely import wkb
 from shapely.ops import substring, linemerge
 from scipy.ndimage import distance_transform_edt as edt
 d = sys.argv[1].rstrip('/') + '/'; VYD = sys.argv[3] if len(sys.argv) > 3 else '2026-12-16.0'; KES = os.environ.get('KES', '/tmp/silnice-kes2.pkl')
-M, O = json.load(open(d + 'meta.json')), json.load(open(d + 'okoli/okoli.json')); SX, SZ, TL = M['SX'], M['SZ'], O['TL']; HX, HZ = SX / 2, SZ / 2
+M, O = json.load(open(d + 'meta.json')), json.load(open(d + 'okoli3/okoli.json')); SX, SZ, TL = M['SX'], M['SZ'], O['TL']; HX, HZ = SX / 2, SZ / 2
 if not os.path.exists(KES):
     import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs
     b = lambda a: pc.field('bbox', a); s3 = fs.S3FileSystem(anonymous=True, region='us-west-2')
