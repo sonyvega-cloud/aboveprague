@@ -21,9 +21,11 @@ export class Dily {
   // tvar ve svislé rovině: střed paty x,z, kolmice nx,nz, body [vodorovně, výška]
   naStene(x, z, nx, nz, P, o, col, fl) { this.plocha(P.map(([a, y]) => [x - nz * a + nx * o, y, z + nx * a + nz * o]), col, fl) }
   kruh(x, y, z, nx, nz, r, n, o, col, fl) { this.naStene(x, z, nx, nz, Array.from({ length: n }, (_, i) => [Math.cos(i * 6.28319 / n) * r, y + Math.sin(i * 6.28319 / n) * r]), o, col, fl) }
-  // okno; t: 'lom' lomený oblouk, 'obl' půlkruh, 'rov' rovné; pr = svislé pruty
+  // v noci svítí asi tři obyčejná okna z pěti, pokaždé stejná
+  sviti(x, y, z) { const h = Math.sin(x * 12.99 + z * 78.23 + y * 4.1) * 43758.5; return h - Math.floor(h) < .6 }
+  // okno; sv: 1 = svítí vždy (kostely, sály), stejně tak každé větší než 6 m²; t: 'lom' lomený oblouk, 'obl' půlkruh, 'rov' rovné; pr = svislé pruty
   okno(x, y, z, nx, nz, w, h, o = {}) { const t = o.t || 'lom', tv = (w, h, y) => { const a = w / 2; if (t === 'rov') return [[-a, y], [a, y], [a, y + h], [-a, y + h]]; const v = t === 'lom' ? w * .95 : a, s = y + h - v, P = [[-a, y], [a, y], [a, s]]; for (const k of [.35, .7]) P.push(t === 'lom' ? [a * (1 - k * k * .75), s + v * k] : [a * Math.cos(k * 1.571), s + v * Math.sin(k * 1.571)]); P.push([0, y + h]); for (const k of [.7, .35]) P.push(t === 'lom' ? [-a * (1 - k * k * .75), s + v * k] : [-a * Math.cos(k * 1.571), s + v * Math.sin(k * 1.571)]); P.push([-a, s]); return P }; const r = o.ram ?? .35, od = o.od || 0;
-    if (r) this.naStene(x, z, nx, nz, tv(w + r * 2, h + r * 1.6, y - r * .5), od + .1, o.kam || '#d9caa9', 0); this.naStene(x, z, nx, nz, tv(w, h, y), od + .18, o.sklo || '#3d4a56', o.fl ?? 2);
+    if (r) this.naStene(x, z, nx, nz, tv(w + r * 2, h + r * 1.6, y - r * .5), od + .1, o.kam || '#d9caa9', 0); this.naStene(x, z, nx, nz, tv(w, h, y), od + .18, o.sklo || '#3d4a56', (o.fl ?? 2) === 2 && !o.sv && w * h < 6 && !this.sviti(x, y, z) ? 0 : o.fl ?? 2);
     const m = o.pr || 0; for (let i = 1; i <= m; i++) { const a = -w / 2 + w * i / (m + 1); this.naStene(x, z, nx, nz, [[a - .11, y], [a + .11, y], [a + .11, y + h - (t === 'rov' ? 0 : w * (m % 2 && i === (m + 1) / 2 ? .1 : .5))], [a - .11, y + h - (t === 'rov' ? 0 : w * (m % 2 && i === (m + 1) / 2 ? .1 : .5))]], od + .26, o.kam || '#d9caa9', 0) } }
   // řada oken na stěně z A do B; vnější strana je vpravo ve směru chůze (sever nahoře)
   okna([ax, az], [bx, bz], n, y, w, h, o = {}) { const l = Math.hypot(bx - ax, bz - az), nx = (bz - az) / l, nz = -(bx - ax) / l; for (let i = 0; i < n; i++) { const k = (i + .5) / n; this.okno(ax + (bx - ax) * k, y, az + (bz - az) * k, nx, nz, w, h, o) } }
