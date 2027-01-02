@@ -1,4 +1,4 @@
-# Silnice celé Prahy -> praha-test/d/silnice-6/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
+# Silnice celé Prahy -> praha-test/d/silnice-7/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
 # python3 silnice.py <praha-test/d> <domy1m.bin z domy1m.mjs> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy
 # Zdroj OpenStreetMap přes Overture Maps (ODbL). Šířka je podle významu ulice, kde ji OSM zná, tak skutečná; všude se zúží, aby vozovka nelezla do domů.
 # Soubor (gzip): uint32 počet kusů; pak sloupce: druh u8, příznaky u8, půl šířky dm u8, počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
@@ -124,10 +124,32 @@ for x, z, r in ((6385, 2396, 5.5),):
     for s in S:
         if s['tr'] < 2 and s['g'].distance(shapely.Point(x, z)) < r:
             c = [(a, b) if (D := math.hypot(a - x, b - z)) >= r else (x + (a - x) / D * r, z + (b - z) / D * r) for a, b in s['g'].coords]; l = s['g'].length; s['g'] = shapely.LineString(c); l = s['g'].length / l; s['h'] = [(e * l, f * l, b) for e, f, b in s['h']]
+# osa z OSM vede místy těsně u domu nebo jeho rohem: vozovka se odsune, nejvýš o 4 m, na koncích zůstane na místě; kde to nepomůže (průjezd domem), zůstane všude
+odsun = 0
+for s in S:
+    L = s['g'].length
+    if not s['tr'] or L < 8 or L > 4000: continue
+    n = math.ceil(L / 2); t = np.linspace(0, L, n + 1); P = shapely.get_coordinates(shapely.line_interpolate_point(s['g'], t)); v = np.gradient(P, axis=0); v /= np.hypot(*v.T)[:, None] + 1e-9; N = np.c_[-v[:, 1], v[:, 0]]; hw = min(s['w'] / 2, 3.5) + .4; C0 = P + N * s['off']
+    z0 = vzd(*C0.T); br = np.zeros(n + 1, bool)
+    for e, f, b in s['h']: br |= b & (t >= e - 4) & (t <= f + 4)
+    m = (z0 < hw) & ~br & ((np.abs(C0[:, 0]) > HX) | (np.abs(C0[:, 1]) > HZ))      # centrum je odladěné zvlášť
+    if not m.any(): continue
+    K_ = np.array(sorted(np.arange(-4, 4.1, .5), key=abs)); D_ = np.array([vzd(*(C0 + N * k).T) for k in K_]); ok_ = D_ >= hw; c = np.where(ok_.any(0), K_[ok_.argmax(0)], K_[(D_ - .05 * np.abs(K_)[:, None]).argmax(0)]); c[~m] = 0
+    c[m & (D_.max(0) < 1.6)] = 0                                         # uvnitř domu
+    sk = .22 * L / n; lim = np.minimum(t, L - t) * .22; hor = np.maximum(c, 0); dol = np.maximum(-c, 0)
+    for q in (hor, dol):
+        for i in range(1, n + 1): q[i] = max(q[i], q[i - 1] - sk)
+        for i in range(n - 1, -1, -1): q[i] = max(q[i], q[i + 1] - sk)
+    c = np.clip(hor - dol, -lim, lim); c[br] = 0; c = np.convolve(np.pad(c, 2, 'edge'), np.ones(5) / 5, 'valid'); c[0] = c[-1] = 0
+    if np.abs(c).max() < .25: continue
+    P2 = P + N * c[:, None]; kl = (np.abs(c) > .01) | np.r_[True, np.zeros(n - 1, bool), True]; T_ = sorted({0., L} | {float(x) for x in t[kl]} | {float(s['g'].project(shapely.Point(q))) for q in s['g'].coords}); X = [(float(np.interp(x, t, P2[:, 0])), float(np.interp(x, t, P2[:, 1]))) if abs(np.interp(x, t, c)) > .01 else s['g'].interpolate(x).coords[0] for x in T_]; g = shapely.LineString(X); k = g.length / L
+    s['g'] = g; s['h'] = [(e * k, f * k, b) for e, f, b in s['h']]; s['kd'] = k; odsun += 1
+for L_ in UZ.values(): L_[:] = [(i, a * S[i].get('kd', 1)) for i, a in L_]
+print('odsunuto od domů', odsun)
 for s in S: s['o'] = ose(s); s['o'] = s['g'] if s['o'].is_empty or s['o'].geom_type != 'LineString' else s['o']
 def smer(g, at): a, b = g.interpolate(max(0, at - 3)), g.interpolate(at + 3); l = math.hypot(b.x - a.x, b.y - a.y) or 1; return (b.x - a.x) / l, (b.y - a.y) / l
 # co už stojí na hotové konstrukci od kolegy (konstrukce.py), se na terén pod ní nekreslí; na posledních metrech, kde mostovka leží na zemi, silnice zůstává
-CE = d + 'konstrukce-2/cesty.json'; odr = 0; KON = []
+CE = d + 'konstrukce-3/cesty.json'; odr = 0; KON = []
 if os.path.exists(CE):
     KV = []; oko_ = {}
     def vyskaT(x, z):
@@ -327,7 +349,7 @@ def vyrez(x0, z0, x1, z1, jen=None):
             if h.geom_type == 'LineString': L.append((K[i][0], K[i][1], np.array(h.coords)))
     return L
 if os.environ.get('BEZ_MO'): pickle.dump([{k: s.get(k) for k in ('c', 'jed', 'w', 'n', 'k', 'odb', 'tr', 'g', 'off', 'h', 'aux', 'oto')} for s in S], open(os.environ.get('OSY', '/tmp/S.pkl'), 'wb')) # osy pro vyrovnani.py a propady.py
-V = d + 'silnice-6/'; os.makedirs(V, exist_ok=True)
+V = d + 'silnice-7/'; os.makedirs(V, exist_ok=True)
 print('centrum', zapis(V + 'c.bin', vyrez(-HX - 16, -HZ - 16, HX + 16, HZ + 16)))
 b, mx = 0, 0
 for k in O['d']:

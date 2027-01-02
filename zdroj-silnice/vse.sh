@@ -8,6 +8,8 @@ BEZ_MO=1 python3 $Z/silnice.py $D /tmp/domy1m.bin
 # posunutý terén občas udělá schod na sousední ulici, proto tři kola
 K=""
 for i in 1 2 3; do python3 $Z/vyrovnani.py $D /tmp/S.pkl /tmp/domy1m.bin /tmp/mostovky.bin $K; PO=1 python3 $Z/propady.py $D /tmp/S.pkl /tmp/kolo$i.json > /tmp/propady.txt; K="$K /tmp/kolo$i.json"; done
+# zářezy pod nízkými mosty ještě jednou, ať jejich kraje sedí na vyrovnané zemi
+[ -z "$1" ] || python3 $Z/konstrukce.py "$1" "$2" $D/
 python3 $Z/mosty-okoli.py $D /tmp/S.pkl /tmp/mostovky.bin
 python3 $Z/silnice.py $D /tmp/domy1m.bin
 PO=1 python3 $Z/propady.py $D /tmp/S.pkl /tmp/po.json > /tmp/propady.txt; head -2 /tmp/propady.txt

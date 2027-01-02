@@ -1,9 +1,9 @@
 """Silnice na mostech a v tunelech: python3 konstrukce.py <mostovky.json od kolegy> <konstrukce.json se seznamem> <d/>
-Z hotových mostovek složí d/konstrukce-2/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
+Z hotových mostovek složí d/konstrukce-3/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
 Po změně dat složku přejmenovat (roční mezipaměť) tady, ve vercel.json a v konstrukce-cesty.js."""
 import sys, re, json, math, gzip, os, struct
 import numpy as np, shapely
-M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-2/'; os.makedirs(d, exist_ok=True)
+M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-3/'; os.makedirs(d, exist_ok=True)
 K = K if isinstance(K, list) else K.get('konstrukce', K); K = {a['id']: a for a in (K if isinstance(K, list) else K.values())}
 TUN = M.get('tunely', {})
 # nadjezdy, které v mapě nestojí, a Slavičí most, který má model v okolni/ a vozovku z mosty-okoli.py
@@ -73,6 +73,19 @@ for q in ZAREZY:
         b_ = dict(i=q['id'], v=v, k=k, w=round(w * 5), l=[90] * (len(O_) // 3), p=[90] * (len(O_) // 3), o=O_, z=1, u=[0, 0])
         if v == 1: b_['r'] = L
         B.append(b_)
+# zářezy pod nízkými mosty (zarezy.py); země kolem nich podle vyrovnaného terénu
+ZM = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zarezy.json')
+if os.path.exists(ZM):
+    os.environ['PO'] = '1'; sys.argv[1] = sys.argv[3]; sys.path.insert(0, os.path.dirname(ZM)); from propady import teren
+    for n, q in enumerate(json.load(open(ZM)), 101):
+        r = np.array(q['r']); za, zb = teren(r[:, 0], r[:, 1]), teren(r[:, 2], r[:, 3]); y, f = r[:, 4], r[:, 5]; ya, yb = (np.minimum(y * f + g * (1 - f), g) for g in (za, zb)); ZV.append(shapely.Polygon([*r[:, :2], *r[::-1, 2:4]]))
+        PR_ = np.linspace(0, 1, 6); DN = np.array([ya, *((lambda g, m: np.minimum((y * f + g * (1 - f)), g))(teren(*(r[:, :2] * (1 - t) + r[:, 2:4] * t).T), t) for t in PR_[1:-1]), yb]).T     # dno napříč po pětinách, na koncích leží přesně na zemi
+        L = [[round(float(c), 2) for c in (*r[i, :2], ya[i], za[i], *r[i, 2:4], yb[i], zb[i], *DN[i, 1:-1])] for i in range(len(r))]
+        for v, c in enumerate(q['silnice'], 1):
+            i, t = c['i'], np.array(c['s']); O_ = np.c_[np.array(c['o']).reshape(-1, 2), [max(np.interp(t_ + e, PR_, DN[i_]) for e in (-.1, 0, .1)) for i_, t_ in zip(i, t)]]
+            b = dict(i=f'Z{n}', v=v, k=c['k'], w=c['w'], l=c['l'], p=c['p'], o=[round(float(x), 2) for x in O_.ravel()], z=1, u=[0, 0])
+            if v == 1: b['r'] = L; b.update({'pi': q['pilire']} if q['pilire'] else {})
+            B.append(b)
 # spojky: konec jedné konstrukce a začátek další, mezi kterými chybí pár metrů vozovky (třeba Lochkovský most a tunel)
 KO = []
 for n, b in enumerate(B):

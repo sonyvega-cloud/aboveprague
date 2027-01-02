@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 import scipy.sparse as sp, scipy.sparse.linalg as sl
 S = pickle.load(open(sys.argv[2], 'rb')); ok = lambda x, z: (np.abs(x) < HX) & (np.abs(z) < HZ)
 # místa, kde výšku řídí něco jiného: tunely a průkopy kolegy, Vyšehradský tunel, koleje mimo centrum
-KC = [b for b in json.load(open(d + 'konstrukce-2/cesty.json'))]; ZAK = zakaz(KC)
+KC = [b for b in json.load(open(d + 'konstrukce-3/cesty.json'))]; ZAK = zakaz(KC)
 NC = GX * GZ; uo = {}; yo = []                                        # uzly: centrum 0..NC-1, okolí NC + pořadí podle (I, J) po 20 m
 def uzlyO(I, J):
     r = np.empty(len(I), int)
@@ -45,11 +45,16 @@ def cil(s, t, x, z, br, g, de):
     return y, zv
 def useky(m):
     i = np.flatnonzero(np.diff(np.r_[0, m.astype(int), 0])); return list(zip(i[::2], i[1::2]))
-HOT = []; PR = {}
+NV = float(os.environ.get('NV', 3)); HOT = []; PR = {}; NAK = {}                              # NAK: kde je vozovka mimo centrum nakloněná do strany
 for n, s, t, x, z, br, vl in osy(S, jenkr=True):
     g = teren(x, z); de = deska(x, z); cen = ok(x, z); y, zv = cil(s, t, x, z, br & cen, g, de); zem = ~br | zv; PR[n] = (t, x, z, zem, y, zv)
     m = zv | vada(t, y, s['k'], cen, zem)
     for i in np.flatnonzero(m & zem): HOT.append((x[i], z[i]))
+    if s['k'] and not cen.all():
+        dx, dz = np.gradient(x), np.gradient(z); l = np.hypot(dx, dz) + 1e-9; o = s['off'] or 0; q = [teren(x - dz / l * (o + e), z + dx / l * (o + e)) for e in (-s['w'] / 2, s['w'] / 2)]
+        nk = np.abs(q[0] - q[1]) / s['w'] * ~cen * zem; nk[np.isnan(nk)] = 0; NAK[n] = nk > (.05 if s['k'] > 3 else .09 if s['k'] > 1 else .15)
+        for i in np.flatnonzero(NAK[n])[::3]: HOT.append((x[i], z[i]))
+        NAK[n] = np.convolve(NAK[n], np.ones(21), 'same')[:len(t)] > 0 if len(t) >= 21 else np.full(len(t), NAK[n].any())
 # další kola: body, které zbyly nebo vznikly vedle posunutého terénu (výstupy propady.py)
 for f in sys.argv[5:]: HOT += [tuple(p) for p in json.load(open(f))]
 HOT = np.array(HOT); HOT = HOT[~shapely.contains_xy(ZAK, HOT[:, 0], HOT[:, 1])]; print('horkých bodů', len(HOT))
@@ -80,8 +85,10 @@ for n, (t, x, z, zem, y, zv) in PR.items():
         if len(j): rada(np.c_[U[j - k], U[j], U[j + k]], np.c_[W[j - k], -2 * W[j], W[j + k]], np.zeros(len(j)), np.where(c[j], 12. if s['k'] > 3 else 8., 4.) * v, s['k'] > 0)
         j = np.arange(6, len(i) - 6); j = j[c[j]]
         if len(j) and s['k']: rada(np.c_[U[j - 6], U[j], U[j + 6]], np.c_[W[j - 6], -2 * W[j], W[j + 6]], np.zeros(len(j)), np.full(len(j), 3. * v), 2)   # širší prohlubně v centru
+        j = np.arange(15, len(i) - 15); j = j[~c[j]]                          # mimo centrum širší prohlubně a boule, jaké hledá propady.py; zesílí se jen tam, kde zůstanou
+        if len(j) and s['k']: rada(np.c_[U[j - 15], U[j], U[j + 15]], np.c_[W[j - 15], -2 * W[j], W[j + 15]], np.zeros(len(j)), np.full(len(j), .5 * v), 3)
         for e in (-1, -.5, .5, 1):
-            o = sir + 1; Ue, We = vahy(xs + nx[i] * e * o, zs + nz[i] * e * o); rada(np.c_[U, Ue], np.c_[W, -We], np.zeros(len(i)), np.where(c, 2.5 if abs(e) < 1 else 1.5, .5 if abs(e) == 1 else 0) * v * (s['k'] > 0))
+            o = sir + 1; Ue, We = vahy(xs + nx[i] * e * o, zs + nz[i] * e * o); rada(np.c_[U, Ue], np.c_[W, -We], np.zeros(len(i)), np.where(c, 2.5 if abs(e) < 1 else 1.5, np.where(NAK.get(n, np.zeros(len(x), bool))[i], NV if s['k'] > 1 else NV / 2, .5) if abs(e) == 1 else 0) * v * (s['k'] > 0))
         q = zv[i]
         if q.any():
             for o in np.arange(-sir - 4, sir + 4.1, 2): Ue, We = vahy(xs[q] + nx[i][q] * o, zs[q] + nz[i][q] * o); rada(Ue, We, y[i][q] + .05, np.full(q.sum(), 6.))
@@ -102,11 +109,15 @@ for k in json.loads(un('koleje.bin')):
         U, W = vahy(P[A:B, 0], P[A:B, 1]); j = np.arange(3, B - A - 3); rada(np.c_[U[j - 3], U[j], U[j + 3]], np.c_[W[j - 3], -2 * W[j], W[j + 3]], np.zeros(len(j)), np.full(len(j), 10.))
 for n, q, yd in NAJ:
     t, x, z, *_ = PR[n]; U, W = vahy(x[q], z[q]); rada(U, W, np.full(len(q), yd), np.full(len(q), .5))
-# konce mostů a tunelů od kolegy sedí na původním terénu, tam se zem hnout nesmí
+# konce mostů a tunelů od kolegy sedí na původním terénu, tam se zem hnout nesmí; kde zbyl schod, zem se ke konci dorovná
+KONCE = np.array([p for b in KC for p in (b['o'][:3], b['o'][-3:])]); VOL = []
 for b in KC:
     o = np.array(b['o']).reshape(-1, 3)[:, :2]
     for a, c in ((o[0], o[1]), (o[-1], o[-2])):
-        u = (a - c) / math.hypot(*(a - c)); q = np.array([a + u * f + np.array([-u[1], u[0]]) * e for f in (-2, 1, 4, 8, 12) for e in (-4, 0, 4)]); U, W = vahy(q[:, 0], q[:, 1]); rada(U, W, teren(q[:, 0], q[:, 1]), np.full(len(q), 12.))
+        u = (a - c) / math.hypot(*(a - c)); q = np.array([a + u * f + np.array([-u[1], u[0]]) * e for f in (-2, 1, 4, 8, 12) for e in (-4, 0, 4)]); U, W = vahy(q[:, 0], q[:, 1]); cl = teren(q[:, 0], q[:, 1])
+        e = 0 if np.allclose(a, o[0]) else 1; A_ = np.array(b['o'][:3] if e == 0 else b['o'][-3:]); r_ = A_[2] - teren(*(A_[:2, None]))[0]; bl = np.hypot(*(KONCE[:, :2] - A_[:2]).T) < 8                          # na konec rovnou navazuje další větev
+        if b['i'][0] in 'ST' and b['u'][e] and .25 < abs(r_) < 2.5 and not (bl & (np.abs(KONCE[:, 2] - A_[2]) < .3)).sum() > 1: cl = cl + (r_ - .04) * np.repeat([1, 1, .8, .4, .1], 3); VOL.append(A_[:2])
+        rada(U, W, cl, np.full(len(q), 12.))
 U4 = np.concatenate([np.pad(r[0], ((0, 0), (0, 12 - r[0].shape[1]))) for r in R]); W4 = np.concatenate([np.pad(r[1], ((0, 0), (0, 12 - r[1].shape[1]))) for r in R]); CC = np.concatenate([r[2] for r in R]); WW = np.concatenate([r[3] for r in R]); HL = np.concatenate([r[4] for r in R]).astype(int)
 h0 = np.r_[H.reshape(-1), np.array(yo)]; uz = np.unique(U4[np.abs(W4) > 1e-9])
 # okolní uzly, do kterých se posun rozplyne
@@ -121,7 +132,7 @@ pev = shapely.contains_xy(ZAK, xu, zu)
 # domy: u nich se zem hýbe méně
 O_ = json.load(open(d + 'okoli3/okoli.json')); X0, Z0, Wm, Hm = O_['I0'] * 1000, O_['J0'] * 1000, (O_['I1'] - O_['I0']) * 1000, (O_['J1'] - O_['J0']) * 1000; dm = np.fromfile(sys.argv[3], 'u1').reshape(Hm, Wm // 8); ii, jj = (xu - X0).astype(int), (zu - Z0).astype(int); dum = (dm[jj.clip(0, Hm - 1), ii.clip(0, Wm - 1) // 8] >> (7 - ii % 8) & 1).astype(bool) & ~ok(xu, zu)
 ste = np.unpackbits(np.frombuffer(un('steny.bin'), 'u1')).reshape(RZ, -1)[:, :RX]; c_ = ok(xu, zu); dum[~c_] = False; dum[c_] = ste[(zu[c_] + HZ).astype(int), (xu[c_] + HX).astype(int)] > 0
-vd = np.where(okr < NC, .8, 2.) * np.where(dum, 3, 1); vd[(okr >= NC) & (np.abs(xu) < HX - 5) & (np.abs(zu) < HZ - 5)] *= .1; vd[pev] = 50
+vd = np.where(okr < NC, .8, 2.) * np.where(dum, 3, 1); vd[(okr >= NC) & (np.abs(xu) < HX - 5) & (np.abs(zu) < HZ - 5)] *= .1; vd[pev & (cKDTree(np.array(VOL)).query(np.c_[xu, zu])[0] > 16 if VOL else True)] = 50; print('dorovnaných konců', len(VOL))
 # okolí má uzly po 20 m: posun u domu by ho nechal viset a u trati zasypal koleje (ty mají výšku danou)
 KOL = json.loads(un('koleje-okoli.bin')); B_ = []
 for k in KOL['k']:
@@ -130,8 +141,8 @@ for k in KOL['k']:
     if l is not None: B_.append(shapely.get_coordinates(shapely.segmentize(l, 8)))
 KT_ = cKDTree(np.concatenate(B_))
 for n_ in np.flatnonzero(okr >= NC):
-    a, b = int(zu[n_] - Z0), int(xu[n_] - X0); q = dm[max(0, a - 18):a + 18, max(0, b - 18) // 8:(b + 18) // 8]; vd[n_] *= 1 + 12 * np.unpackbits(q).mean() if q.size else 1
-vd[(okr >= NC) & (KT_.query(np.c_[xu, zu])[0] < 24)] *= 4
+    a, b = int(zu[n_] - Z0), int(xu[n_] - X0); q = dm[max(0, a - 18):a + 18, max(0, b - 18) // 8:(b + 18) // 8]; vd[n_] *= 1 + 45 * np.unpackbits(q).mean() if q.size else 1
+vd[(okr >= NC) & (KT_.query(np.c_[xu, zu])[0] < 24)] *= 30
 def soustava(WW):
     m = (np.abs(W4) > 1e-9); rr = np.repeat(np.arange(len(U4)), 12)[m.ravel()]; cc = poz[U4.ravel()[m.ravel()]]; ww = (W4 * WW[:, None]).ravel()[m.ravel()]; zle = np.isin(np.arange(len(U4)), rr[cc < 0]); dob = ~zle[rr]; A = sp.csr_matrix((ww[dob], (rr[dob], cc[dob])), (len(U4), N)); bb = CC * WW - A @ h0[okr]; bb[zle] = 0; return A, bb
 # hladkost posunu mezi sousedy
@@ -143,10 +154,10 @@ e = len(ii); Lp = sp.csr_matrix((np.r_[np.ones(e), -np.ones(e)], (np.r_[np.arang
 D_ = np.zeros(N); WP = WW
 for kolo in range(4):
     A, bb = soustava(WP); AtA = (A.T @ A + Lp.T @ Lp).tocsc(); Atb = A.T @ bb
-    for it in range(8 if kolo == 0 else 5): w = vd ** 2 * .12 / (np.abs(D_) + .08); D_ = sl.spsolve(AtA + sp.diags(w), Atb)
-    hh = h0.copy(); hh[okr] += D_; zl = np.abs(np.nansum(W4 * hh[U4], 1)); z_ = (U4[:, 0] < NC) & ((HL == 1) & (zl > .3) | (HL == 2) & (zl > .8)); print('zbylých zlomů', int(z_.sum()))
+    for it in range(8 if kolo == 0 else 5): w = vd ** 2 * (.12 / (np.abs(D_) + .08) + np.where(okr >= NC, .03 * np.maximum(0, np.abs(D_) - 5), 0)); D_ = sl.spsolve(AtA + sp.diags(w), Atb)
+    hh = h0.copy(); hh[okr] += D_; zl = np.abs(np.nansum(W4 * hh[U4], 1)); z_ = (U4[:, 0] < NC) & ((HL == 1) & (zl > .3) | (HL == 2) & (zl > .8)) | (HL == 3) & (zl > 1.2); print('zbylých zlomů', int(z_.sum()))
     WP = np.where(z_, WP * 2.5, WP)
-D_[np.abs(D_) < .03] = 0; print('uzlů', N, 'posunuto centrum', int((D_[okr < NC] != 0).sum()), 'okolí', int((D_[okr >= NC] != 0).sum()), 'největší', D_.max().round(2), D_.min().round(2))
+D_[np.abs(D_) < .03] = 0; D_ = np.where(okr >= NC, np.round(D_ * 20) / 20 * (np.abs(D_) > .07), D_); print('uzlů', N, 'posunuto centrum', int((D_[okr < NC] != 0).sum()), 'okolí', int((D_[okr >= NC] != 0).sum()), 'největší', D_.max().round(2), D_.min().round(2))
 for t_, m_ in (('centrum', okr < NC), ('okolí', okr >= NC)): q_ = np.abs(D_[m_ & dum]); print('u domů', t_, 'nad 0,5 m', int((q_ > .5).sum()), 'nad 1,5 m', int((q_ > 1.5).sum()), 'nad 3 m', int((q_ > 3).sum()))
 V = {'c': [], 'o': {}}; pr = 0
 for q, v, x, z in zip(okr.tolist(), D_, xu, zu):
