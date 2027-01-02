@@ -3,4 +3,5 @@ import { MODERNI } from './stavby-2.js';
 import { MOSTY } from './mosty.js';
 import { DALSI } from './stavby-3.js';
 import { VOLNE } from './volne.js';
-export const STAVBY = [...MONUMENTY, ...MODERNI, ...MOSTY, ...DALSI, ...VOLNE];
+import { METRO_VEN } from './metro-venku.js';
+export const STAVBY = [...METRO_VEN, ...MONUMENTY, ...MODERNI, ...MOSTY, ...DALSI, ...VOLNE];

@@ -26,7 +26,7 @@ export const B = {
       celo: '#8a7a5c', podlaha: '#8b8a82', tram: '#8b8878', podhled: '#77766c', prostup: '#87877c', rimsa: '#e3d2a6', pas: '#b7a67c', klenba: '#ecd9a8', sten: '#d9ccab' }) } },
   'narodni-trida-b': { stav(s) {
     const HO = '#c48d1e';
-    trojlodni(s, { pary: 15, lod: 88, otvor: 3.4, strop: KR, zebra: '#cfc19f', vystup: [-1, 1], profil: OBL, zare: ZAR,
+    trojlodni(s, { pary: 15, lod: 88, otvor: 3.4, strop: KR, zebra: '#cfc19f', vystup: [1], profil: OBL, zare: ZAR,
       rady: [[.5, 'm', '#4a2a2a', .6], [.35, 'm', '#563232', .6], [1.56, 'l', HO, '#e6b93a'], [.84, 'p', '#edbd35'], [1.25, 'l', '#b9831c', '#e6b93a']],
       pilir: (s, a, b, c, d, nu, st, n, nv) => { desky(s, a, b, c, d, 1, nv, st === 'b' ? '#b9831c' : HO, .05); listy(s, [a, b, c, d], n) },
       celo: '#5a3a30', podlaha: '#a39f97', tram: '#cfc6ae', podhled: '#a89f8a', prostup: '#b5ac97', rimsa: '#efe2c2', pas: '#c9bb97', klenba: '#f0e2bd', sten: '#b9831c' }) } },
@@ -44,7 +44,7 @@ export const B = {
       celo: '#4a3a2e', podlaha: '#b5a88e', tram: '#d9d1bd', podhled: '#b3ab98', prostup: '#c6bea9', rimsa: '#efe6cb', pas: '#cfc4a6', klenba: '#f3e6bf', sten: '#8a867e' }) } },
   'florenc-b': { stav(s) {
     const KE = ['#a89a80', '#8d7452', '#c9c0ac', '#9a8460', '#b8ac94', '#7a6244', '#d3ccbb'], KA = ['#c2b294', '#a8926e', '#d6ccb6', '#8f7650', '#b9a888'];
-    trojlodni(s, { pary: 23, lod: 90, otvor: 2.5, strop: '#ecebe6', zebra: '#c9c8c2', vystup: [-1, 1], oval: { kam: KA, pruh: '#b5563a' },
+    trojlodni(s, { pary: 23, lod: 90, otvor: 2.5, strop: '#ecebe6', zebra: '#c9c8c2', vystup: [1], oval: { kam: KA, pruh: '#b5563a' },
       rady: [[.45, 'm', '#33261f', .6], ...Array.from({ length: 8 }, (_, i) => [.46, 'm', KE, .55])],
       pilir: (s, a, b, c, d, nu) => desky(s, a, b, c, d, nu * 2, 5, KA, 0),
       celo: '#4a3a2e', podlaha: '#aaa093', tram: '#b5583a', podhled: '#a4684c', prostup: '#b07a5e', rimsa: '#e9e7e0', pas: '#c9c8c2', klenba: '#e6e5df', sten: '#b0a082', kose: [-20, 6, 24] }); for (const x of [-32, -8, 15, 35]) lavice(s, x) } },

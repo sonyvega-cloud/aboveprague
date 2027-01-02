@@ -8,7 +8,7 @@ const pruh = (s, [a, b, c, d], n, u0, u1, col, k = .025, dr = 3) => { const B = 
 export const A = {
   'staromestska-a': { stav(s) {
     const ZL = '#c4a654', ZS = '#d3bb70', OL = '#b89a48';
-    trojlodni(s, { pary: 8, lod: 62, otvor: 4.5, nx: 112, strop: '#b0954a', hladky: ZL,
+    trojlodni(s, { vystup: [-1], pary: 8, lod: 62, otvor: 4.5, nx: 112, strop: '#b0954a', hladky: ZL,
       rady: [[.62, 'p', '#b8a258'], [.62, 'p', ZS], [.74, 'd', '#e2a183', ZS], [.74, 'd', '#dd4a2c', ZS], [.74, 'd', '#b81722', '#cdbb6c'], [.74, 'd', '#d22a22'], [.8, 'v', OL], [.8, 'v', ZL], [.8, 'v', OL], [.8, 'v', ZL], [.8, 'v', OL]],
       pilir: (s, a, b, c, d, nu, st) => desky(s, a, b, c, d, nu, 3, st === 'b' ? '#d9ceae' : '#e6dcc0', .09),
       celo: '#b0954a', podlaha: '#b7aa92', tram: '#7e2423', podhled: '#8c5a35', prostup: '#9a5a34', rimsa: '#c8ae62', pas: '#7e2423', klenba: '#a8834a', sten: '#d9ceb0', kose: [-22, 9] }) } },
@@ -22,7 +22,7 @@ export const A = {
       celo: '#9b8f7d', podlaha: '#aba59b', tram: '#8f8069', podhled: '#8d7f69', prostup: '#9b8c73', rimsa: '#cbb275', pas: '#5b4b2c', klenba: '#b9a22c', sten: '#a89b86' }) } },
   'namesti-miru-a': { stav(s) {
     const ZL = '#b08d3f', ZS = '#bd9a49';
-    trojlodni(s, { pary: 7, lod: 69, otvor: 4.6, nx: 108, strop: '#94793a', hladky: ZL,
+    trojlodni(s, { vystup: [-1], pary: 7, lod: 69, otvor: 4.6, nx: 108, strop: '#94793a', hladky: ZL,
       rady: [[.48, 'p', '#a58a45'], [.46, 'p', ZS], [.74, 'd', '#cfd0cc'], [.74, 'd', '#2e8fc4'], [.82, 'd', '#33369a', '#33369a'], [.74, 'd', '#2f93b8'], [.8, 'v', ZS], [.8, 'v', ZL], [.8, 'v', ZS], [.8, 'v', ZL], [.8, 'v', ZS]],
       // zlaté plechy jsou ve skupinách, mezi nimi hladké pruhy
       mezera: (x, j) => j > 5 && ((x + 52) % 13 + 13) % 13 < 2.6,
@@ -46,13 +46,13 @@ export const A = {
     for (let x = -21; x < 22; x += 3.4) s.ctyr([x, 1.112, -3.1], [x + .7, 1.112, -3.1], [x + .7, 1.112, 3.1], [x, 1.112, 3.1], '#7f817e', 0) } },
   'muzeum-a': { stav(s) {
     const OL = '#a59a5e', OS = '#b3a86b';
-    trojlodni(s, { pary: 9, lod: 69, otvor: 4.3, napis: 6.2, nx: 98, strop: '#857c52', hladky: OL,
+    trojlodni(s, { vystup: [-1], pary: 9, lod: 69, otvor: 4.3, napis: 6.2, nx: 98, strop: '#857c52', hladky: OL,
       rady: [[.33, 'p', '#6c6548'], [.7, 'd', '#bdb878'], [.7, 'v', '#cf9a4a'], [.7, 'v', '#96502c'], [.82, 'v', '#7c3f26', '#6b3823'], [.74, 'v', '#d1a24c'], [.8, 'd', OS], [.8, 'd', OL], [.8, 'd', OS], [.8, 'd', OL]],
       pilir: (s, a, b, c, d, nu, st, n) => { desky(s, a, b, c, d, nu, 3, '#e9e6dd', .06); if (st !== 'b') { const B = (A, E, t) => posun(A.map((v, i) => v + (E[i] - v) * t), n, .02); s.ctyr(B(a, d, .36), B(b, c, .36), B(b, c, .48), B(a, d, .48), '#4a4c50', 0) } },
       celo: '#857c52', podlaha: '#a5a49e', tram: '#6f5636', podhled: '#7b6a4c', prostup: '#86745a', rimsa: '#8f7a54', pas: '#3f3225', klenba: '#8a5a34', sten: '#e4e1d8', kose: [-15, 15] }) } },
   'jiriho-z-podebrad-a': { stav(s) {
     const ZL = '#c9ab5e', ZS = '#d6ba70', TY = '#2e8f86';
-    trojlodni(s, { pary: 7, lod: 54, otvor: 4.6, nx: 106, strop: '#a88c4c', hladky: ZL, napis: 6.2, profil: [[N, 0], [2.4, .05], [3.1, .2], [3.6, .45]],
+    trojlodni(s, { vystup: [-1], pary: 7, lod: 54, otvor: 4.6, nx: 106, strop: '#a88c4c', hladky: ZL, napis: 6.2, profil: [[N, 0], [2.4, .05], [3.1, .2], [3.6, .45]],
       rady: [[.5, 'p', '#b99c55'], [.46, 'p', ZS], [.74, 'v', '#1c6a72'], [.73, 'v', '#1f7f86'], [.82, 'v', '#1a5f78', '#2d86a6'], [.74, 'v', '#1b6872'], [.8, 'd', ZS], [.8, 'd', ZL], [.8, 'd', ZS], [.8, 'd', ZL]],
       pilir: (s, a, b, c, d, nu, st, n, nv) => desky(s, a, b, c, d, nu, nv, '#dcc396', .07),
       celo: '#a88c4c', podlaha: '#b3aea3', tram: TY, podhled: '#3f9a90', prostup: '#57a89c', rimsa: '#2b4a5a', pas: TY, klenba: '#24485c', sten: '#e3e0d8', kose: [-12, 12] });

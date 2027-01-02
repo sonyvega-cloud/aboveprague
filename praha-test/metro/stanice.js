@@ -1,17 +1,17 @@
-// Stanice metra pod zemí: 22 nástupišť v místních osách. x podél koleje (A k Depu Hostivař, B k Černému Mostu, C k Hájím), y = 0 temeno kolejnice, +z vpravo.
+// Stanice metra pod zemí: 61 nástupišť v místních osách. x podél koleje (A k Depu Hostivař, B k Černému Mostu, C k Hájím), y = 0 temeno kolejnice, +z vpravo.
 // typ: lod = ražená trojlodní, hala = jedna loď s ostrovním nástupištěm, bok = boční nástupiště. Hloubky, typy a počty prostupů: cs.wikipedia.org (1. 1. 2027), barvy zjednodušené.
 // Podrobné modely od kolegy (MODELY v modely.js vedle) nahradí tyhle obecné podle id.
-export const DEL = 52, NAST = 1.1, OSA = { lod: 11, hala: 6.5, bok: 2.1 }, TUB = 2.6, KRUH = [9.3, 2.3, 4.4];
+export const DEL = 52, NAST = 1.1, OSA = { lod: 11, hala: 6.5, bok: 2.1, patra: 2.7 }, TUB = 2.6, KRUH = [9.3, 2.3, 4.4];
 const ZL = '#d9b566', SA = '#e3cfa0';
 // id, x, z (střed obou nástupišť z řádů PID), linka, zastávka v řádech, typ, hloubka, páry prostupů, délka střední lodi, barva pásu, barva okolí, povrch (d vypouklý hliník, c skleněné čočky, k hladké desky), pilíře, podlaha
 export const STANICE = [
   ['dejvicka-a', -1702.2, -2000, 'A', 'Dejvická', 'hala', 11.5, 0, 104, '#b4623a', '#d8b98a', 'k', '#c9c2b4', '#a9a59c'],
   ['hradcanska-a', -987.4, -1662.1, 'A', 'Hradčanská', 'lod', 43, 9, 60, '#d9772f', SA, 'd', '#cfc6b4', '#a8a296'],
-  ['malostranska-a', -554.4, -1020.4, 'A', 'Malostranská', 'lod', 32, 4, 46, '#3f9a5b', SA, 'd', '#8f9492', '#8d8f8c'],
+  ['malostranska-a', -549, -1006.5, 'A', 'Malostranská', 'lod', 32, 4, 46, '#3f9a5b', SA, 'd', '#8f9492', '#8d8f8c'],
   ['staromestska-a', 46, -635.4, 'A', 'Staroměstská', 'lod', 28, 8, 62, '#c0392f', ZL, 'd', '#ece8de', '#b9b3a6'],
   ['mustek-a', 540.6, -116.3, 'A', 'Můstek', 'lod', 29.3, 24, 104, '#e5b22a', SA, 'd', '#7a5640', '#9c9488'],
   ['muzeum-a', 1047.2, 336.9, 'A', 'Muzeum', 'lod', 34, 9, 69, '#8a5a38', SA, 'd', '#d9d4c8', '#a39c90'],
-  ['namesti-miru-a', 1579, 800, 'A', 'Náměstí Míru', 'lod', 53, 7, 69, '#2f6fb5', ZL, 'd', '#c3c9cc', '#a7a9a6'],
+  ['namesti-miru-a', 1632, 798, 'A', 'Náměstí Míru', 'lod', 53, 7, 69, '#2f6fb5', ZL, 'd', '#c3c9cc', '#a7a9a6'],
   ['jiriho-z-podebrad-a', 2410, 532.3, 'A', 'Jiřího z Poděbrad', 'lod', 45, 7, 44, '#27a0a0', ZL, 'd', '#d8d2c4', '#a9a59c'],
   ['smichovske-nadrazi-b', -563.8, 2359.3, 'B', 'Smíchovské nádraží', 'hala', 10, 0, 104, '#cbb28c', '#b9b4a8', 'k', '#b9b4a8', '#9b978e'],
   ['andel-b', -942, 1388.9, 'B', 'Anděl', 'lod', 35.4, 27, 104, '#f1eee6', '#dcd8ce', 'k', '#e9e5db', '#b3aea3'],
@@ -26,7 +26,47 @@ export const STANICE = [
   ['hlavni-nadrazi-c', 1223.1, -111.8, 'C', 'Hlavní nádraží', 'bok', 9, 0, 104, '#dedad2', '#c5c1b8', 'k', '#a53a30', '#9b978e'],
   ['muzeum-c', 1006.3, 251.3, 'C', 'Muzeum', 'hala', 10, 0, 104, '#ebe7df', '#cdc8be', 'k', '#b8b4ab', '#9b978e'],
   ['i-p-pavlova-c', 950.8, 908.6, 'C', 'I. P. Pavlova', 'hala', 19, 12, 104, '#e4e0d8', '#c9c5bc', 'k', '#a8b0b4', '#9b978e'],
-  ['vysehrad-c', 965.7, 2150, 'C', 'Vyšehrad', 'bok', 0, 0, 104, '#9fc6d6', '#8fb4c4', 's', '#8d9498', '#a8a59e']
+  ['vysehrad-c', 965.7, 2150, 'C', 'Vyšehrad', 'bok', 0, 0, 104, '#9fc6d6', '#8fb4c4', 's', '#8d9498', '#a8a59e'],
+  // mimo centrum: polohy, typy a hloubky od kolegy (zdroj-metro/stanice-2.json, OSM a cs.wikipedia.org, 2. 1. 2027)
+  ['nemocnice-motol-a', -5414.9, 801.7, 'A', 'Nemocnice Motol', 'bok', 5.6, 0, 104, '#8fb4a0', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['petriny-a', -5138.2, -453.1, 'A', 'Petřiny', 'hala', 37.6, 0, 104, '#c96f4a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['nadrazi-veleslavin-a', -4894.6, -1494.0, 'A', 'Nádraží Veleslavín', 'lod', 20.5, 0, 104, '#7d9bb5', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['borislavka-a', -3863.2, -1765.5, 'A', 'Bořislavka', 'hala', 26.7, 0, 104, '#b58fb0', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['flora-a', 3231.6, 474.0, 'A', 'Flora', 'lod', 25.4, 0, 104, '#c9a24a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['zelivskeho-a', 4183.0, 471.1, 'A', 'Želivského', 'lod', 26.6, 0, 104, '#a8683f', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['strasnicka-a', 5239.6, 1039.4, 'A', 'Strašnická', 'hala', 7.5, 0, 104, '#c05a44', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['skalka-a', 6495.3, 1564.3, 'A', 'Skalka', 'hala', 9.25, 0, 104, '#9fb06a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['depo-hostivar-a', 7009.9, 834.2, 'A', 'Depo Hostivař', 'hala', 0.0, 0, 104, '#a9b4ba', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['zlicin-b', -8989.2, 3254.6, 'B', 'Zličín', 'hala', 7.2, 0, 104, '#7fa6b8', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['stodulky-b', -7921.4, 3985.9, 'B', 'Stodůlky', 'hala', 13.1, 0, 104, '#c98f5f', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['luka-b', -6831.9, 4096.6, 'B', 'Luka', 'hala', 0.55, 0, 104, '#4f8fc0', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['luziny-b', -6180.7, 4226.4, 'B', 'Lužiny', 'hala', 7.0, 0, 104, '#d3b46a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['hurka-b', -5301.3, 3613.6, 'B', 'Hůrka', 'hala', 4.85, 0, 104, '#6fa58a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['nove-butovice-b', -4632.9, 3520.8, 'B', 'Nové Butovice', 'hala', 5.3, 0, 104, '#b7a890', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['jinonice-b', -3371.9, 3149.6, 'B', 'Jinonice', 'lod', 23.0, 0, 104, '#c7cdd2', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['radlicka-b', -2089.8, 2711.8, 'B', 'Radlická', 'hala', 11.5, 0, 104, '#a99f92', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['invalidovna-b', 3315.4, -1602.7, 'B', 'Invalidovna', 'lod', 20.0, 0, 104, '#8f7a5a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['palmovka-b', 4111.6, -2380.8, 'B', 'Palmovka', 'hala', 12.4, 0, 104, '#c2b39a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['ceskomoravska-b', 5334.7, -2628.7, 'B', 'Českomoravská', 'lod', 25.8, 0, 104, '#b98a5c', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['vysocanska-b', 6019.7, -3071.5, 'B', 'Vysočanská', 'lod', 30.13, 0, 104, '#9ea9ad', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['kolbenova-b', 7103.3, -3102.4, 'B', 'Kolbenova', 'lod', 26.0, 0, 104, '#b5bcc0', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['hloubetin-b', 8545.9, -2687.6, 'B', 'Hloubětín', 'lod', 24.0, 0, 104, '#6f9fb5', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['rajska-zahrada-b', 10252.2, -2710.2, 'B', 'Rajská zahrada', 'patra', 8.2, 0, 104, '#8fb4c9', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['cerny-most-b', 11412.1, -2939.6, 'B', 'Černý Most', 'bok', 2.4, 0, 104, '#9aa3a8', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['letnany-c', 7086.1, -4689.4, 'C', 'Letňany', 'hala', 10.3, 0, 104, '#c94f4a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['prosek-c', 5867.5, -4041.6, 'C', 'Prosek', 'bok', 13.0, 0, 104, '#7aa0b8', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['strizkov-c', 5182.8, -4856.7, 'C', 'Střížkov', 'bok', 13.0, 0, 104, '#b8cdd6', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['ladvi-c', 3747.6, -4908.3, 'C', 'Ládví', 'hala', 7.0, 0, 104, '#5f9a8a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['kobylisy-c', 2658.3, -4631.4, 'C', 'Kobylisy', 'hala', 31.2, 0, 104, '#5a86c0', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['nadrazi-holesovice-c', 1649.4, -2946.6, 'C', 'Nádraží Holešovice', 'hala', 7.0, 0, 104, '#b9a88a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['prazskeho-povstani-c', 1165.1, 2851.3, 'C', 'Pražského povstání', 'hala', 8.0, 0, 104, '#a7775a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['pankrac-c', 1618.9, 3499.7, 'C', 'Pankrác', 'hala', 14.0, 0, 104, '#dcdad4', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['budejovicka-c', 2269.7, 4236.6, 'C', 'Budějovická', 'hala', 9.0, 0, 104, '#b08a5f', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['kacerov-c', 3021.4, 4522.0, 'C', 'Kačerov', 'hala', 10.0, 0, 104, '#a58f6f', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['roztyly-c', 4288.2, 4997.2, 'C', 'Roztyly', 'hala', 6.0, 0, 104, '#8a9f5f', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['chodov-c', 5293.3, 5660.3, 'C', 'Chodov', 'hala', 10.0, 0, 104, '#cdb083', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['opatov-c', 6577.5, 6074.7, 'C', 'Opatov', 'hala', 11.0, 0, 104, '#a0785f', '#cfcbc2', 'k', '#b8b4ab', '#9b978e'],
+  ['haje-c', 7879.5, 5746.4, 'C', 'Háje', 'hala', 11.0, 0, 104, '#c4a35a', '#cfcbc2', 'k', '#b8b4ab', '#9b978e']
 ].map(([id, x, z, linka, n, typ, hl, pary, lod, barva, okoli, povrch, pilir, podlaha]) => ({ id, x, z, linka, n, typ, hl, pary, lod, barva, okoli, povrch, pilir, podlaha }));
 
 const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
