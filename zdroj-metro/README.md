@@ -10,3 +10,7 @@ Výstupy:
 - `praha-test/okolni/metro-trasa.js`: kryté mosty a polohy stanic zvenku, kreslí `okolni/metro-venku.js`.
 
 Schematická mapa v kabině je ručně v `praha-test/metro/schema.js`.
+
+## Společný tunel, nebo dva oddělené
+
+Koleje blíž než 8 m od sebe (OSM) jedou společným tunelem, ostatní mají každá svůj. Hranici potvrzují délky od Metrostavu (Nádraží Holešovice až Letňany: https://www.metrostav.cz/cs/pro-media/1915-historie-vystavby-prazskeho-metra-2-dil) a časopisu Tunel 3/2009 (Motol až Petřiny, 770 m společně: https://www.ita-aites.cz/files/tunel/2009/3/tunel_3_09-5.pdf). Pod Vltavou u Holešovic jsou dvě trouby vedle sebe (vynuceno v kódu). Mezi Hlavním nádražím a Muzeem se dva tunely spojují v jeden (příloha DP kontaktu, květen 1999). Jinde, hlavně Vyšehrad až Háje a na lince B, je dělení odvozené jen z rozestupu kolejí. Hranatý nebo kulatý průřez je odhad podle hloubky; ražené společné tunely mají ve skutečnosti klenbu, mapa je kreslí hranaté.

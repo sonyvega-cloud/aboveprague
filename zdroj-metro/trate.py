@@ -104,11 +104,12 @@ for l in 'ABC':
     for (i, s, *_), s0 in zip(S, sS):
         if s[5] == 'patra': hh = 6.2 * (1 - hl01((abs(ss - s0) - 58) / 250))
     # mělký nebo úzký úsek je hranatý, jinak dvě trouby; stanice zvlášť
-    krytí = G - Y; F = np.where(F == 1, np.where((hh < .1) & (Of < (7.6 if l == 'C' else 4.9)), 1, np.where((l == 'C') | (krytí < 9), 5, 0)), F)
+    krytí = G - Y; F = np.where(F == 1, np.where((hh < .1) & (Of < 4), 1, np.where(krytí < (12 if l == 'C' else 9), 5, 0)), F) # koleje blíž než 8 m jsou ve společném tunelu: sedí na délky, které k IV.C a V.A uvádí Metrostav a časopis Tunel; hranaté nebo kulaté je odhad podle hloubky
     if vys: F[(ss > vys - 700) & (ss < vys + 60) & (F == 3)] = 1 # v komoře Nuselského mostu okna nejsou
+    if l == 'C': hol = next(s0 for (i, s, *_), s0 in zip(S, sS) if s[0] == 'nadrazi-holesovice-c'); F[(ss > hol - 540) & (ss < hol) & (F == 1)] = 5 # pod Vltavou dvě naplavované trouby vedle sebe (168 m), ze stanice k nim dva hloubené tunely (260 m)
     F[dS < 52] = 4
     for a, b in [(i, j) for i, j in zip(np.flatnonzero(np.diff(F, prepend=-1)), np.r_[np.flatnonzero(np.diff(F, prepend=-1))[1:], n])]:
-        if (b - a) * k < (25 if F[a] in (2, 3) else 80) and F[a] != 4 and a and (F[a - 1] not in (2, 3) and (b >= n or F[b] not in (2, 3)) or (b - a) * k < 25): F[a:b] = F[a - 1] if F[a - 1] != 4 else F[min(b, n - 1)]
+        if (b - a) * k < (25 if F[a] in (2, 3) else 50 if F[a] == 1 else 80) and F[a] != 4 and a and (F[a - 1] not in (2, 3) and (b >= n or F[b] not in (2, 3)) or (b - a) * k < 25): F[a:b] = F[a - 1] if F[a - 1] != 4 else F[min(b, n - 1)]
     sp = abs(np.diff(Y)) / k; f0 = np.flatnonzero(np.diff(F, prepend=-1)); print(l, round(Dl), 'm, největší sklon %.1f %% v s=%d' % (sp.max() * 100, ss[sp.argmax()]), 'nejmenší nadloží v tunelu %.1f' % (G - Y)[np.isin(F, (0, 1, 5)) & (dS > 80) & ~((ss > vys - 700) & (ss < vys) if vys else np.zeros(n, bool))].min())
     print('   úseky', [(int(ss[i]), int(F[i]), round(float(G[i] - Y[i]), 1)) for i in f0 if F[i] in (2, 3) or i and F[i - 1] in (2, 3)])
     cm = lambda a: [int(x) for x in np.diff(np.round(a * 100), prepend=0)]; Pc = np.round(P * 100); dP = np.diff(Pc, axis=0).astype(int).ravel().tolist()
