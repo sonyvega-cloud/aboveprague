@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 import scipy.sparse as sp, scipy.sparse.linalg as sl
 S = pickle.load(open(sys.argv[2], 'rb')); ok = lambda x, z: (np.abs(x) < HX) & (np.abs(z) < HZ)
 # místa, kde výšku řídí něco jiného: tunely a průkopy kolegy, Vyšehradský tunel, koleje mimo centrum
-KC = [b for b in json.load(open(d + 'konstrukce-6/cesty.json'))]; ZAK = zakaz(KC)
+KC = [b for b in json.load(open(d + 'konstrukce-7/cesty.json'))]; ZAK = zakaz(KC)
 # lávky s konci posazenými na původní zem a konec mostu S058/2, kde srovnání zem zvedlo nad mostovku
 ZAK = shapely.union_all([ZAK, shapely.Point(-1200, 12310).buffer(40)] + [shapely.LineString(np.array(v['osa'])[:, :2]).buffer(8) for q, L in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lavky-vysky.json'))).items() if q in 'L001 L638 L061 L239 L350'.split() for v in L]); shapely.prepare(ZAK)
 NC = GX * GZ; uo = {}; yo = []                                        # uzly: centrum 0..NC-1, okolí NC + pořadí podle (I, J) po 20 m

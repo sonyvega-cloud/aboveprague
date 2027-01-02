@@ -1,12 +1,12 @@
 """Vyjme z dlaždic okolí šedé mosty z dat města, které nahradily konstrukce od kolegy.
-python3 bez-mostu.py <mostovky.json> <praha-test/> -> d/okoli-k3/*.d, *.n a okoli-k2.js se seznamem změněných dlaždic
+python3 bez-mostu.py <mostovky.json> <praha-test/> -> d/okoli-k4/*.d, *.n a okoli-k2.js se seznamem změněných dlaždic
 Čte d/okoli3 (nic v něm nemění). Most se vyjme celý, když ho nové mostovky kryjí aspoň z poloviny. Složku po změně přejmenovat (roční mezipaměť).
 Vynechané nadjezdy (VYN) bere z konstrukce/seznam.js, jejich deska z dat města zůstává."""
 import sys, re, json, gzip, os, struct, collections, shutil
 import numpy as np, shapely
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-M = json.load(open(sys.argv[1])); P = sys.argv[2].rstrip('/') + '/'; VYN = set(re.search(r"VYN = new Set\('([^']*)'", open(P + 'konstrukce/seznam.js').read())[1].split()); OUT = P + 'd/okoli-k3/'
+M = json.load(open(sys.argv[1])); P = sys.argv[2].rstrip('/') + '/'; VYN = set(re.search(r"VYN = new Set\('([^']*)'", open(P + 'konstrukce/seznam.js').read())[1].split()); OUT = P + 'd/okoli-k4/'
 if os.path.isdir(OUT): shutil.rmtree(OUT)
 os.makedirs(OUT); MOST = (0xcfc8, 0xbdb2, 0xf1f2); R = json.load(open(P + 'd/okoli3/okoli.json'))
 def rozbal(u, o):
@@ -27,6 +27,8 @@ for id, L in M.items():
     for v in L:
         o = np.array(v['osa'])[:, :2]; t = np.gradient(o, axis=0); t /= np.hypot(*t.T)[:, None] + 1e-9; N = np.c_[-t[:, 1], t[:, 0]]; l = np.array(v.get('vlevo', v['sirka'] / 2)).reshape(-1, 1); p = np.array(v.get('vpravo', v['sirka'] / 2)).reshape(-1, 1)
         U += [shapely.make_valid(shapely.Polygon([*(o - N * l)[i:i + 2], *(o + N * p)[i:i + 2][::-1]])) for i in range(len(o) - 1)]
+# šedé desky, nad kterými teď stojí zvednutý most, leží jinak než nová mostovka
+for L in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stare-desky.json'))).values(): U += [shapely.LineString(np.array(v['body'])[:, :2]).buffer(v['sirka'] / 2, cap_style='flat') for v in L]
 # lávky, které mají model; devět výjimek má v datech města věrnější tvar
 LV = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lavky-vysky.json'))); VYNL = set(re.search(r"VYNL = new Set\('([^']*)'", open(P + 'konstrukce/seznam.js').read())[1].split()) | set('L001 L058 L077 L186 L213 L216 L235 L281 L351'.split())
 U += [shapely.LineString(np.array(v['osa'])[:, :2]).buffer(v['sirka'] / 2, cap_style='flat') for id, L in LV.items() if id not in VYNL for v in L]
@@ -58,5 +60,5 @@ for k in sorted(ZM):
         if k + e not in D or not pryc[k + e].any(): shutil.copy(P + 'd/okoli3/' + k + e, OUT); continue
         u, o, V, pal, c, I, kon, m = D[k + e]; v = np.ones(len(m), bool); v[np.flatnonzero(m)[pryc[k + e]]] = False; x = zabal(V, pal, c, I.reshape(-1, 3)[v].ravel()); y = u[:o] + x + u[kon:]
         a, a2 = rozbal(y, o), V[I.reshape(-1, 3)[v].ravel()]; assert (a[0][a[3]] == a2).all(); open(OUT + k + e, 'wb').write(gzip.compress(y, 9, mtime=0))
-open(P + 'okoli-k2.js', 'w').write("// dlaždice okolí, ze kterých zdroj-silnice/bez-mostu.py vyjal šedé mosty nahrazené modely v konstrukce/\nexport const BEZ_C = 'd/okoli-k3/', BEZ = new Set('" + ' '.join(sorted(ZM)) + "'.split(' '));\n")
+open(P + 'okoli-k2.js', 'w').write("// dlaždice okolí, ze kterých zdroj-silnice/bez-mostu.py vyjal šedé mosty nahrazené modely v konstrukce/\nexport const BEZ_C = 'd/okoli-k4/', BEZ = new Set('" + ' '.join(sorted(ZM)) + "'.split(' '));\n")
 print(dict(C), 'dlaždic', len(ZM), sum(os.path.getsize(OUT + f) for f in os.listdir(OUT)) >> 10, 'kB'); ZB.sort(reverse=True); print('zůstaly, kryté jen zčásti (plocha, podíl, x, y, z):', len(ZB), ZB[:40])

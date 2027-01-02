@@ -1,4 +1,4 @@
-# Silnice celé Prahy -> praha-test/d/silnice-9/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
+# Silnice celé Prahy -> praha-test/d/silnice-10/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
 # python3 silnice.py <praha-test/d> <domy1m.bin z domy1m.mjs> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy
 # Zdroj OpenStreetMap přes Overture Maps (ODbL). Šířka je podle významu ulice, kde ji OSM zná, tak skutečná; všude se zúží, aby vozovka nelezla do domů.
 # Soubor (gzip): uint32 počet kusů; pak sloupce: druh u8, příznaky u8, půl šířky dm na začátku a na konci u8 a u8, fáze čar u8 (× 9/256 m), rytmus čar u8 (× 1/255 + 0,5), počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
@@ -149,7 +149,7 @@ print('odsunuto od domů', odsun)
 for s in S: s['o'] = ose(s); s['o'] = s['g'] if s['o'].is_empty or s['o'].geom_type != 'LineString' else s['o']
 def smer(g, at): a, b = g.interpolate(max(0, at - 3)), g.interpolate(at + 3); l = math.hypot(b.x - a.x, b.y - a.y) or 1; return (b.x - a.x) / l, (b.y - a.y) / l
 # co už stojí na hotové konstrukci od kolegy (konstrukce.py), se na terén pod ní nekreslí; na posledních metrech, kde mostovka leží na zemi, silnice zůstává
-CE = d + 'konstrukce-6/cesty.json'; odr = 0; KON = []; KT = None
+CE = d + 'konstrukce-7/cesty.json'; odr = 0; KON = []; KT = None
 for s in S: s['h0'] = list(s['h'])                                  # celá silnice i s mosty: z ní se bere průběh pruhů a čar na mostech
 if os.path.exists(CE):
     KV = []; oko_ = {}; CESTA = []
@@ -157,7 +157,7 @@ if os.path.exists(CE):
         if abs(x) < HX and abs(z) < HZ: return None
         i, j = math.floor(x / 1000), math.floor(z / 1000); k = f'{i}_{j}'
         if k not in oko_:
-            f = d + f'okoli-k3/{k}.d'; f = f if os.path.exists(f) else OKOLI + f'{k}.d'; oko_[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
+            f = d + f'okoli-k4/{k}.d'; f = f if os.path.exists(f) else OKOLI + f'{k}.d'; oko_[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
         a, b = min((x / 1000 - i) * 50, 49.99), min((z / 1000 - j) * 50, 49.99); p, q = int(a), int(b); f, g = a - p, b - q; t_ = oko_[k]
         return (t_[q, p] * (1 - f) + t_[q, p + 1] * f) * (1 - g) + (t_[q + 1, p] * (1 - f) + t_[q + 1, p + 1] * f) * g
     if 'PP' in globals(): vyskaT = lambda x, z: None if abs(x) < HX and abs(z) < HZ else float(PP.zo(np.array([x]), np.array([z]))[0])
@@ -524,7 +524,7 @@ def vyrez(x0, z0, x1, z1, jen=None):
             if h.geom_type == 'LineString' and h.length > .05: k, a, b, f, g = K[i]; u, v = g.project(shapely.Point(h.coords[0])), g.project(shapely.Point(h.coords[-1])); L.append((k, a + (b - a) * u / g.length, a + (b - a) * v / g.length, (f[0] + f[1] * u, f[1]), np.array(h.coords)))
     return L
 if os.environ.get('BEZ_MO'): pickle.dump([{k: s.get(k) for k in ('c', 'jed', 'w', 'n', 'k', 'odb', 'tr', 'g', 'off', 'h', 'aux', 'oto')} for s in S], open(os.environ.get('OSY', '/tmp/S.pkl'), 'wb')) # osy pro vyrovnani.py a propady.py
-V = d + 'silnice-9/'; os.makedirs(V, exist_ok=True)
+V = d + 'silnice-10/'; os.makedirs(V, exist_ok=True)
 print('centrum', zapis(V + 'c.bin', vyrez(-HX - 16, -HZ - 16, HX + 16, HZ + 16)))
 b, mx = 0, 0
 for k in O['d']:

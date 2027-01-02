@@ -1,14 +1,9 @@
 """Silnice na mostech a v tunelech: python3 konstrukce.py <mostovky.json od kolegy> <konstrukce.json se seznamem> <d/>
-Z hotových mostovek složí d/konstrukce-6/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
+Z hotových mostovek složí d/konstrukce-7/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
 Po změně dat složku přejmenovat (roční mezipaměť) tady, ve vercel.json a v konstrukce-cesty.js."""
 import sys, re, json, math, gzip, os, struct
 import numpy as np, shapely
-M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-6/'; os.makedirs(d, exist_ok=True)
-POSUN = {k: float(v) for k, v in re.findall(r'(T\d+): (-?[\d.]+)', re.search(r'POSUN = \{([^}]*)\}', open(sys.argv[3].rstrip('/') + '/../konstrukce/seznam.js').read())[1])}
-for id, y in POSUN.items():
-    for v in M[id]:
-        for q in v['osa']: q[2] = round(q[2] + y, 2)
-        if 'okraje' in v: v['okraje'] = [[a + y, c + y] for a, c in v['okraje']]
+M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-7/'; os.makedirs(d, exist_ok=True)
 K = K if isinstance(K, list) else K.get('konstrukce', K); K = {a['id']: a for a in (K if isinstance(K, list) else K.values())}
 TUN = M.get('tunely', {})
 # nadjezdy, které v mapě nestojí, a Slavičí most, který má model v okolni/ a vozovku z mosty-okoli.py
@@ -45,13 +40,14 @@ for id, L in M.items():
 # zářezy: v terénu (síť 20 m) chybí průkop, kterým silnice podchází most; osa se sníží, země kolem se vyřízne a doplní se dno a zdi
 # osa = [x, z] vedoucí vozovky, pruh = kolik metrů vlevo a vpravo od ní se vyřízne, dno = [(metry po ose, výška)], silnice = [druh, šířka, body]
 ZAREZY = [dict(id='Z026', osa=[(5301.7, 5410.5), (5383.8, 5331.2), (5401.5, 5313.6)], pruh=(20.5, 5), dno=[(54, 106.1), (96, 106.1)], silnice=[
-    (10, 7, [(5301.7, 5410.5), (5383.8, 5331.2), (5385.5, 5329.6)]), (4, 5.2, [(5385.5, 5329.6), (5387, 5326.7), (5387.8, 5323.9), (5388.3, 5320.9), (5388.4, 5317.9), (5388.2, 5314.2)]),
+    (10, 7, [(5301.7, 5410.5), (5383.8, 5331.2), (5385.5, 5329.6), (5403.5, 5312.2)]), (4, 5.2, [(5385.5, 5329.6), (5387, 5326.7), (5387.8, 5323.9), (5388.3, 5320.9), (5388.4, 5317.9), (5388.2, 5314.2)]),
     (4, 3.4, [(5338.9, 5359.5), (5286.4, 5412)]), (10, 7, [(5396.5, 5306.1), (5388.2, 5314.2), (5338.9, 5359.5)])])]
-DL = {}
+DL = {}; VY = json.load(open(sys.argv[3].rstrip('/') + '/vyrovnani.json'))['o'] if os.path.exists(sys.argv[3].rstrip('/') + '/vyrovnani.json') else {}
 def zem(x, z):
     i, j = math.floor(x / 1000), math.floor(z / 1000); k = f'{i}_{j}'
     if k not in DL:
-        f = next(f for f in (sys.argv[3].rstrip('/') + '/' + o + k + '.d' for o in ('okoli-k3/', 'okoli3/', 'okoli/')) if os.path.exists(f)); DL[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
+        f = next(f for f in (sys.argv[3].rstrip('/') + '/' + o + k + '.d' for o in ('okoli-k4/', 'okoli3/', 'okoli/')) if os.path.exists(f)); DL[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
+        if k in VY: q = np.array(VY[k], int).reshape(-1, 2); DL[k].reshape(-1)[q[:, 0]] += q[:, 1] / 100          # země, jak ji srovnal vyrovnani.py
     t = DL[k]; a, b = min(x / 20 - i * 50, 49.999), min(z / 20 - j * 50, 49.999); i, j = int(a), int(b); f, g = a - i, b - j
     return float(t[j, i] + f * (t[j, i + 1] - t[j, i]) + g * (t[j + 1, i] - t[j, i]) if f + g < 1 else t[j + 1, i + 1] + (1 - f) * (t[j + 1, i] - t[j + 1, i + 1]) + (1 - g) * (t[j, i + 1] - t[j + 1, i + 1]))
 ZV = []
@@ -114,7 +110,7 @@ if os.path.exists(RM):
 json.dump(B, open(d + 'cesty.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 # výřezy: vzdálenost od okraje ve čtvercích 32 m po půl metru, 128 = okraj, 32 na metr, víc = uvnitř
 C, R, N = 32, .5, 66
-V = shapely.union_all([shapely.Polygon(p).buffer(-.6 if id in POSUN else 0) for id, t in TUN.items() for p in t['vyrezy']] + ZV); G = list(shapely.get_parts(V)); T = shapely.STRtree(G); H = shapely.boundary(V); HT = shapely.STRtree(shapely.get_parts(H)); HG = list(shapely.get_parts(H))
+V = shapely.union_all([shapely.Polygon(p) for id, t in TUN.items() for p in t['vyrezy']] + ZV); G = list(shapely.get_parts(V)); T = shapely.STRtree(G); H = shapely.boundary(V); HT = shapely.STRtree(shapely.get_parts(H)); HG = list(shapely.get_parts(H))
 S = sorted({(i, j) for g in G for i in range(int((g.bounds[0] - 1) // C), int((g.bounds[2] + 1) // C) + 1) for j in range(int((g.bounds[1] - 1) // C), int((g.bounds[3] + 1) // C) + 1) if g.dwithin(shapely.box(i * C, j * C, i * C + C, j * C + C), .6)}, key=lambda q: (q[1], q[0]))
 i0, j0 = min(i for i, _ in S), min(j for _, j in S); w, h = max(i for i, _ in S) - i0 + 1, max(j for _, j in S) - j0 + 1; I = np.zeros((h, w), '<u2'); A = []
 for n, (i, j) in enumerate(S):

@@ -1,5 +1,5 @@
 // stavebnice pro význačné budovy: skládá trojúhelníky s barvou a druhem povrchu
-// druh: 0 stěna, 1 střecha (v zimě sníh), 2 okno (v noci svítí), 3 zlato a kov, 4 velké sklo (v noci svítí slabě)
+// druh: 0 stěna, 1 střecha (v zimě sníh), 2 okno (v noci svítí), 3 zlato a kov, 4 velké sklo (v noci svítí slabě), 5 mostovka (v zimě šedá jako vozovka, bez sněhu)
 const barvy = new Map, hx = h => { let c = barvy.get(h); if (!c) { c = [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)); barvy.set(h, c) } return c };
 export class Dily {
   constructor(det) { this.det = det; this.p = []; this.c = []; this.d = [] }
@@ -58,6 +58,6 @@ import { SVIT_V, SVIT_F } from '../nocvoda.js';
 export const material = (THREE, U) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .88, side: 2 }); m.onBeforeCompile = q => { Object.assign(q.uniforms, { noc: U.noc, zima: U.zima, zhas: U.zhas });
   q.vertexShader = 'attribute float druh;varying float vD;varying vec3 wP;\n' + SVIT_V + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvD=druh;vSv=svit;wP=(modelMatrix*vec4(transformed,1.)).xyz;');
   q.fragmentShader = 'varying float vD;varying vec3 wP;varying vec4 vSv;uniform float noc,zima,zhas;\n' + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-float dr=floor(vD+.5);vec3 gn=normalize(cross(dFdx(wP),dFdy(wP)));if(zima>.5&&((dr==1.&&abs(gn.y)>.3)||(dr==0.&&abs(gn.y)>.8)))diffuseColor.rgb=vec3(.89,.93,.97);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+float dr=floor(vD+.5);vec3 gn=normalize(cross(dFdx(wP),dFdy(wP)));if(zima>.5&&((dr==1.&&abs(gn.y)>.3)||(dr==0.&&abs(gn.y)>.8)))diffuseColor.rgb=vec3(.89,.93,.97);if(zima>.5&&dr==5.&&abs(gn.y)>.8)diffuseColor.rgb=vec3(.337,.366,.392);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if(dr==2.)totalEmissiveRadiance+=noc*vec3(1.,.66,.28)*.85;if(dr==4.)totalEmissiveRadiance+=noc*vec3(1.,.72,.38)*.34;if(dr==3.)totalEmissiveRadiance+=noc*diffuseColor.rgb*.5;
 ` + SVIT_F) }; m.customProgramCacheKey = () => 'budovy'; return m };
