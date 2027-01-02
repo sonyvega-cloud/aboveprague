@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nad Českem: hravé 3D mapy českých míst</title>
+<meta name="description" content="Nad Českem jsou hravé 3D mapy míst, kam stojí za to vyrazit. Začínáme Šumavou: výlety, rozhledny, počasí i běžecké stopy na jedné mapě.">
+<link rel="canonical" href="https://www.nadceskem.cz/">
+<meta name="theme-color" content="#0f5f9f">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:site_name" content="Nad Českem">
+<meta property="og:title" content="Nad Českem">
+<meta property="og:description" content="Hravé 3D mapy míst, kam stojí za to vyrazit. Začínáme Šumavou.">
+<meta property="og:url" content="https://www.nadceskem.cz/">
+<meta property="og:image" content="https://www.nadceskem.cz/nahled.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" as="image" href="/cesko.webp">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Nad Českem","url":"https://www.nadceskem.cz/","inLanguage":"cs"}</script>
+<style>
+@font-face{font-family:M;font-weight:500;font-display:swap;src:url(/m5-latin.woff2);unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:M;font-weight:500;font-display:swap;src:url(/m5-latin-ext.woff2);unicode-range:U+100-2FF}
+@font-face{font-family:M;font-weight:700;font-display:swap;src:url(/m7-latin.woff2);unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:M;font-weight:700;font-display:swap;src:url(/m7-latin-ext.woff2);unicode-range:U+100-2FF}
+*{box-sizing:border-box;margin:0}
+html{overflow-x:clip;background:#0f5f9f;color-scheme:light}
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;overflow-x:clip;position:relative;
+ font:500 17px/1.5 M,system-ui,sans-serif;color:#fff;background:linear-gradient(#0d5796,#1d7dbb 62%,#1a71ab);
+ padding:max(26px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.logo{width:clamp(190px,21vw,270px);height:auto;display:block}
+main{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,3.4vh,38px);padding-block:clamp(22px,4vh,44px)}
+.txt{text-align:center;position:relative;z-index:2}
+h1{font-size:clamp(31px,4.6vw,52px);line-height:1.08;letter-spacing:-.015em;text-wrap:balance}
+.txt p{margin-top:12px;font-size:clamp(17px,1.5vw,20px);max-width:34em;text-wrap:balance}
+.mapa{position:relative;width:min(108vw,1080px,96vh);margin-inline:-20px;flex:none}
+.mapa>img{display:block;width:100%;height:auto;position:relative}
+.stin{position:absolute;left:5%;right:3%;top:44%;bottom:-13%;border-radius:50%;background:radial-gradient(closest-side,rgba(5,40,76,.5),rgba(5,40,76,0))}
+.mrak{position:absolute;pointer-events:none;fill:#fff}
+.m1{width:25%;right:3%;top:-7%;opacity:.95}.m2{width:17%;left:5%;top:5%;opacity:.9}.m3{width:21%;right:10%;bottom:-9%;opacity:.95}
+.spend{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#123;padding:10px 10px 0;z-index:3}
+.spend b{background:#fff;border-radius:99px;padding:8px 17px;font-size:clamp(15px,1.5vw,18px);line-height:1.3;box-shadow:0 4px 12px rgba(4,36,60,.35)}
+.spend i{width:3px;height:clamp(18px,3vw,34px);background:#fff}
+.spend u{width:13px;height:13px;border-radius:50%;background:#ffcf3f;border:3px solid #fff;margin:-3px 0 -6px}
+.jdi{display:inline-block;background:#ffcf3f;color:#10324a;font-weight:700;font-size:18px;text-decoration:none;padding:14px 28px;border-radius:99px;box-shadow:0 5px 0 #c98f10;position:relative;z-index:2}
+.jdi:hover{background:#ffd95f}.jdi:active{transform:translateY(3px);box-shadow:0 2px 0 #c98f10}
+a:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:99px}
+footer{font-size:14px;text-align:center;color:#e4f2fb;text-wrap:balance}
+footer a{color:#fff}
+@media(prefers-reduced-motion:no-preference){.mrak{animation:pluj 26s ease-in-out infinite alternate}.m2{animation-duration:34s;animation-direction:alternate-reverse}.m3{animation-duration:30s}@keyframes pluj{from{transform:translateX(-9%)}to{transform:translateX(9%)}}}
+@media(max-width:600px){.mapa{width:min(108vw,118vh);margin-top:14px}.m1{width:32%}.m2{width:23%;top:-4%}.m3{width:28%;bottom:-16%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mrak" viewBox="0 -4 200 88"><path d="M34 80a27 27 0 0 1-3-54 42 42 0 0 1 76-8 32 32 0 0 1 47 18 23 23 0 0 1 13 44z"/><path fill="#cfe5f3" d="M34 80a27 27 0 0 1-26-20c20 9 46 3 58 0 22 9 50 7 66-1 20 6 38 6 55 2a23 23 0 0 1-20 19z"/></symbol></svg>
+<img class="logo" src="/logo-bile.svg" alt="Nad Českem" width="479" height="250">
+<main>
+<div class="txt"><h1>Česko z ptačí perspektivy</h1><p>Hravé 3D mapy míst, kam stojí za to vyrazit. Začínáme Šumavou.</p></div>
+<div class="mapa"><div class="stin"></div><img src="/cesko.webp" alt="Plastická 3D mapa Česka při pohledu z výšky, Šumava je zvýrazněná" width="1411" height="666">
+<svg class="mrak m1" viewBox="0 -4 200 88" aria-hidden="true"><use href="#mrak"/></svg><svg class="mrak m2" viewBox="0 -4 200 88" aria-hidden="true"><use href="#mrak"/></svg><svg class="mrak m3" viewBox="0 -4 200 88" aria-hidden="true"><use href="#mrak"/></svg>
+<a class="spend" style="--x:22.6%;--y:73%" href="https://www.nadsumavou.cz/" aria-label="Šumava, otevřít 3D mapu"><b>Šumava</b><i></i><u></u></a></div>
+<a class="jdi" href="https://www.nadsumavou.cz/">Otevřít mapu Šumavy</a>
+</main>
+<footer>Obrys: © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, Overture Maps. Výšky: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a> (SRTM, EU-DEM z dat Copernicus).</footer>
+</body>
+</html>
