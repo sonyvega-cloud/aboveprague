@@ -149,7 +149,7 @@ print('odsunuto od domů', odsun)
 for s in S: s['o'] = ose(s); s['o'] = s['g'] if s['o'].is_empty or s['o'].geom_type != 'LineString' else s['o']
 def smer(g, at): a, b = g.interpolate(max(0, at - 3)), g.interpolate(at + 3); l = math.hypot(b.x - a.x, b.y - a.y) or 1; return (b.x - a.x) / l, (b.y - a.y) / l
 # co už stojí na hotové konstrukci od kolegy (konstrukce.py), se na terén pod ní nekreslí; na posledních metrech, kde mostovka leží na zemi, silnice zůstává
-CE = d + 'konstrukce-4/cesty.json'; odr = 0; KON = []
+CE = d + 'konstrukce-5/cesty.json'; odr = 0; KON = []
 if os.path.exists(CE):
     KV = []; oko_ = {}
     def vyskaT(x, z):

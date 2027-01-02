@@ -16,7 +16,7 @@ Osy ulic z OpenStreetMap přes Overture Maps (ODbL). Kreslí je `praha-test/siln
 - Modely jsou v `praha-test/konstrukce/` (od kolegy beze změny), zapojuje je `praha.js`. Silnice po nich, výřezy země a chůzi tunelem dělá `praha-test/konstrukce-cesty.js`.
 - Po nové předávce: zkopírovat `*.js` do `praha-test/konstrukce/`, v `seznam.js` nechat řádek `VYN` (nadjezdy, které v mapě nestojí: vedou domem nebo mají prudké konce) a pustit `vse.sh <mostovky.json> <konstrukce.json>`. `okoli-dlazdice/` od kolegy nepoužívat: `bez-mostu.py` vyjme nahrazené šedé mosty přímo z našich dlaždic `d/okoli3/` do `d/okoli-k3/` a zapíše `praha-test/okoli-k2.js`.
 - `konstrukce.py` sám doplní spojku tam, kde mezi koncem mostu a další konstrukcí chybí pár metrů vozovky (`i: 'P'` v cesty.json). Slavičí most (S064) má model v `okolni/`, z předávky se nebere.
-- Složky `konstrukce-4`, `okoli-k3` a `silnice-…` mají mezipaměť na rok, po změně dat je přejmenovat.
+- Složky `konstrukce-5`, `okoli-k3` a `silnice-…` mají mezipaměť na rok, po změně dat je přejmenovat.
 - Kde konstrukce ještě není, leží silnice mimo centrum na terénu.
 
 ## Propady a mosty mimo centrum
@@ -34,3 +34,5 @@ Potřebuje numpy, scipy, shapely a three.js 0.186.1 rozbalené v /tmp/three/pack
 2. Přejmenovat `d/silnice-N`, `d/konstrukce-N`, `d/okoli-kN` (kód, skripty, `vercel.json`).
 3. Podklad: `zarezy.json` = `[]`, `konstrukce.py`, `BEZ_MO=1 silnice.py`. Z něj `zarezy.py` (průkopy pod nízkými mosty), `rampy.py` (boční ulice stoupají na násypu k mostovce, bere `napojeni.json`) a `lavky.py` (vynechá lávky v domech a nízko přes silnici, zapíše výšky pro chůzi `d/konstrukce-N/lavky.json`).
 4. `vse.sh <mostovky.json> <konstrukce.json>`.
+
+Navazující mosty se ve spoji zužují a propadají k zemi: `okraje.py <praha-test/> <mostovky.json> <nové mostovky.json> S011 S036` je srovná (jednou na čerstvou předávku, před krokem 3; dál používat nové mostovky.json). Zatím použito jen na S011 a S036, ostatní opravuje kolega.

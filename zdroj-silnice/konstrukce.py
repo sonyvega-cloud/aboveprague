@@ -1,9 +1,9 @@
 """Silnice na mostech a v tunelech: python3 konstrukce.py <mostovky.json od kolegy> <konstrukce.json se seznamem> <d/>
-Z hotových mostovek složí d/konstrukce-4/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
+Z hotových mostovek složí d/konstrukce-5/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
 Po změně dat složku přejmenovat (roční mezipaměť) tady, ve vercel.json a v konstrukce-cesty.js."""
 import sys, re, json, math, gzip, os, struct
 import numpy as np, shapely
-M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-4/'; os.makedirs(d, exist_ok=True)
+M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-5/'; os.makedirs(d, exist_ok=True)
 POSUN = {k: float(v) for k, v in re.findall(r'(T\d+): (-?[\d.]+)', re.search(r'POSUN = \{([^}]*)\}', open(sys.argv[3].rstrip('/') + '/../konstrukce/seznam.js').read())[1])}
 for id, y in POSUN.items():
     for v in M[id]:

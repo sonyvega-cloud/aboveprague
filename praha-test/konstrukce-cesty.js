@@ -1,5 +1,5 @@
 // Silnice na mostech a v tunelech od kolegy: vozovka s čarami po hotových mostovkách, výřezy terénu u portálů, výška pro chůzi.
-// Data d/konstrukce-4/ skládá zdroj-silnice/konstrukce.py z konstrukce/mostovky.json. Po změně dat složku přejmenovat (roční mezipaměť).
+// Data d/konstrukce-5/ skládá zdroj-silnice/konstrukce.py z konstrukce/mostovky.json. Po změně dat složku přejmenovat (roční mezipaměť).
 import { SIL_F } from './silnice.js';
 const C = 32, R = .5, N = 66, G = 40, ZDVIH = .1, RADEK = 512, VYS = 32;
 
@@ -12,7 +12,7 @@ return textureLod(vyrA,(vec2(mod(n,vyrN),floor(n/vyrN))*${N}.+1.+fract(u)*${C / 
 export const vyrU = THREE => { const t = () => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { needsUpdate: true }); return { vyrT: { value: t() }, vyrA: { value: t() }, vyrO: { value: new THREE.Vector4() }, vyrN: { value: 0 } } };
 
 // teren(x, z) je výška země; oci = výška očí chodce
-export const konstrukceCesty = ({ THREE, U, svet, cam, gz, znovu, zemR, teren, oci = 1.65, cesta = 'd/konstrukce-4/' }) => {
+export const konstrukceCesty = ({ THREE, U, svet, cam, gz, znovu, zemR, teren, oci = 1.65, cesta = 'd/konstrukce-5/' }) => {
   const B = [], M = new Map, K = new THREE.Group(); K.name = 'konstrukce-cesty'; svet.add(K); let V = null;
   const vyrez = (x, z) => { if (!V) return false; const a = x / C - V.i, b = z / C - V.j, i = Math.floor(a), j = Math.floor(b); if (i < 0 || j < 0 || i >= V.w || j >= V.h) return false; const n = V.I[j * V.w + i]; if (!n) return false; const u = (a - i) * C / R + .5, v = (b - j) * C / R + .5, p = u | 0, q = v | 0, f = u - p, g = v - q, o = (n - 1) * N * N + q * N + p, A = V.A; return (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + N] * (1 - f) + A[o + N + 1] * f) * g > 128 };
   const hotovo = Promise.all([gz(cesta + 'vyrezy.bin'), fetch(cesta + 'cesty.json').then(o => { if (!o.ok) throw Error(o.status); return o.json() }), ...['d/mosty-okoli.json', cesta + 'lavky.json'].map(a => fetch(a).then(o => o.ok ? o.json() : []).catch(() => []))]).then(([b, L, Mo, La]) => {
