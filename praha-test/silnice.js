@@ -1,5 +1,5 @@
 // Silnice podle skutečnosti (OpenStreetMap): vozovka ve správné šířce, odlišená podle významu, s jízdními pruhy a přechody.
-// Data d/silnice-3/ skládá zdroj-silnice/silnice.py. Z os ulic se tady spočítá textura vzdáleností od kraje vozovky; hranu i čáry z ní ostře dokreslí grafika,
+// Data d/silnice-4/ skládá zdroj-silnice/silnice.py. Z os ulic se tady spočítá textura vzdáleností od kraje vozovky; hranu i čáry z ní ostře dokreslí grafika,
 // takže silnice leží přesně na terénu, stačí malá textura a řídí se počasím, roční dobou i nocí stejně jako zbytek země.
 // Kanály textury: R vzdálenost od kraje (uvnitř kladná), G druh, B odstup od osy, A přerušování čar (1 = přechod, .05 = dlažba).
 // DRUH: 0 příjezdová, 1 místní, 2 sběrná, 3 sběrná se středovou čarou; 4 + typ hlavní, 17 + typ dálnice a okruh, 30 svodidla mezi pásy
@@ -50,7 +50,7 @@ export const namaluj = (L, ox, oz, w, h, px, kan, kr = .1) => { const T = new Ui
           m = j * w + q; if (e <= E[m]) continue; E[m] = e; const c = m * kan; T[c] = Math.max(0, Math.min(255, 128.5 + e * K)); T[c + 1] = g;
           if (kan > 2) { T[c + 2] = Math.max(0, Math.min(255, 128.5 + (o < 0 ? -v : v) * K)); T[c + 3] = s.dl ? 13 : s.pr ? 255 : cary ? 38 + 115 * (1 - Math.abs(2 * ((d0 + t) / 9 % 1) - 1)) : 0 } } } } } return T };
 
-export const silniceMesta = ({ THREE, gz, U, M, znovu, cesta = 'd/silnice-3/' }) => {
+export const silniceMesta = ({ THREE, gz, U, M, znovu, cesta = 'd/silnice-4/' }) => {
   const { SX, SZ } = M, obr = (T, w, h, kan, mip = true) => Object.assign(new THREE.DataTexture(T, w, h, kan > 2 ? THREE.RGBAFormat : THREE.RGFormat), { unpackAlignment: 1, magFilter: THREE.LinearFilter, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, generateMipmaps: mip, anisotropy: mip ? 4 : 1, needsUpdate: true });
   // textura má kolem dokola bod navíc, ať na švu dlaždic silnice navazuje
   const kus = (L, x0, z0, sx, sz, px, kan, kr) => { const w = Math.ceil(sx / px) + 2, h = Math.ceil(sz / px) + 2, t = obr(namaluj(L, x0 - px, z0 - px, w, h, px, kan, kr), w, h, kan); return { t, o: [x0 - px, z0 - px, 1 / (w * px), 1 / (h * px)] } };

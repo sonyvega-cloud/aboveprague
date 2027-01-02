@@ -1,0 +1,2 @@
+// three.js z /tmp/three/package (npm pack three@0.186.1) místo CDN
+import {register} from 'module';register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){if(s==='three')return{url:'file:///tmp/three/package/build/three.module.js',shortCircuit:true};if(s.startsWith('three/addons/'))return{url:'file:///tmp/three/package/examples/jsm/'+s.slice(13),shortCircuit:true};return n(s,c)}export async function load(u,c,n){return u.includes('/praha-test/')||u.includes('/tmp/three')?n(u,{...c,format:'module'}):n(u,c)}`))

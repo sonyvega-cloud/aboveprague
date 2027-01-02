@@ -1,4 +1,4 @@
-# Silnice celé Prahy -> praha-test/d/silnice-3/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
+# Silnice celé Prahy -> praha-test/d/silnice-4/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
 # python3 silnice.py <praha-test/d> <domy1m.bin z domy1m.mjs> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy
 # Zdroj OpenStreetMap přes Overture Maps (ODbL). Šířka je podle významu ulice, kde ji OSM zná, tak skutečná; všude se zúží, aby vozovka nelezla do domů.
 # Soubor (gzip): uint32 počet kusů; pak sloupce: druh u8, příznaky u8, půl šířky dm u8, počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
@@ -45,9 +45,12 @@ def vzd(x, z):
     return o
 # mostovky v centru
 mo = gzip.decompress(open(d + 'mosty.bin', 'rb').read()); nm = struct.unpack('<I', mo[:4])[0]; MOST = np.zeros(M['RX'] * M['RZ'], bool); MOST[np.frombuffer(mo, '<u4', nm, 4)] = True; MOST = MOST.reshape(M['RZ'], M['RX'])
+if os.path.exists(d + 'vyrovnani.json'):                                 # konec mostovky, který zmizel pod vyrovnaným terénem, už silnici nenese
+    os.environ['PO'] = '1'; av, sys.argv = sys.argv, ['', d]; import propady as PP; sys.argv = av; j_, i_ = np.nonzero(MOST); je_ = PP.zc(i_ + .5 - HX, j_ + .5 - HZ) > PP.D[j_, i_] - .05; MOST[j_[je_], i_[je_]] = False
 def naMoste(h):
-    P = np.array([h.interpolate(f, normalized=True).coords[0] for f in (.3, .5, .7)]); u, v = (P[:, 0] + HX).astype(int), (P[:, 1] + HZ).astype(int); ok = (u >= 0) & (u < M['RX']) & (v >= 0) & (v < M['RZ'])
-    return ok.all() and MOST[v, u].sum() > 1
+    """kde se kreslí kus silnice na mostě: 4 = na mostovce, 0 = na zemi; na přechodu obojí, jinak by mezi nimi zbyla mezera"""
+    n = max(3, int(h.length / 2)); P = shapely.get_coordinates(shapely.line_interpolate_point(h, (np.arange(n) + .5) / n, normalized=True)); u, v = (P[:, 0] + HX).astype(int), (P[:, 1] + HZ).astype(int); ok = (P[:, 0] > -HX) & (u < M['RX']) & (P[:, 1] > -HZ) & (v < M['RZ']); m = np.zeros(n, bool); m[ok] = MOST[v[ok], u[ok]]
+    return (4,) if m.mean() > .9 else (0, 4) if m.any() else (0,)
 
 # ---------- šířky a druhy ----------
 # jen odhad tam, kde počet pruhů neznáme: (obousměrná, jednosměrná)
@@ -134,7 +137,9 @@ if os.path.exists(CE):
             f = d + f'okoli-k1/{k}.d'; f = f if os.path.exists(f) else OKOLI + f'{k}.d'; oko_[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
         a, b = min((x / 1000 - i) * 50, 49.99), min((z / 1000 - j) * 50, 49.99); p, q = int(a), int(b); f, g = a - p, b - q; t_ = oko_[k]
         return (t_[q, p] * (1 - f) + t_[q, p + 1] * f) * (1 - g) + (t_[q + 1, p] * (1 - f) + t_[q + 1, p + 1] * f) * g
-    for b in json.load(open(CE)):
+    if 'PP' in globals(): vyskaT = lambda x, z: None if abs(x) < HX and abs(z) < HZ else float(PP.zo(np.array([x]), np.array([z]))[0])
+    MO_ = d + 'mosty-okoli.json'
+    for b in json.load(open(CE)) + (json.load(open(MO_)) if os.path.exists(MO_) and not os.environ.get('BEZ_MO') else []):
         o = np.array(b['o']).reshape(-1, 3)
         for e, u in zip((0, -1), b['u']):
             if u: v = o[1 if e == 0 else -2] - o[e]; KON.append((o[e][0], o[e][1], math.atan2(v[1], v[0])))
@@ -218,6 +223,14 @@ for h in KRIZ:
         q = h.intersection(s['g']); q = q if q.geom_type == 'Point' else q.centroid; at = s['g'].project(q)
         if all(abs(at - u) > 7 for u in s['pr']): s['pr'].append(at); np_ += 1
 print('přechodů', np_)
+if 'PP' in globals():
+    nd = PP.naDesce(S)
+    for n_, L_ in nd.items():
+        H_ = []
+        for e, f, b in S[n_]['h']:
+            c = sorted({e, f} | {min(max(v, e), f) for w in L_ for v in w}); H_ += [(p, q, b or any(u <= (p + q) / 2 <= v for u, v in L_)) for p, q in zip(c, c[1:])]
+        S[n_]['h'] = H_
+    print('na mostovce, i když to data neříkají', len(nd), 'silnic', round(sum(b - a for L in nd.values() for a, b in L)), 'm')
 V = collections.defaultdict(list)                                        # (druh, příznaky, půl šířky dm) -> čáry po směru
 def oblast(s, p, q):
     """kus osy vozovky od p do q; kde pruh přibývá nebo mizí, po krocích: (od, do, půl šířky dm, posun, druh, otočit)"""
@@ -263,11 +276,11 @@ for s in S:
             if abs(off) > .15 and h.length > .3:
                 o = (len(KON) and ohyb(g, a, b, off)) or h.offset_curve(off)
                 if o.geom_type == 'LineString' and not o.is_empty: h = o
-            f = 0; most = u[0] and naMoste(h)
+            f = 0; most = naMoste(h) if u[0] else (0,)
             if any(abs(m - at) < 2 for at in s['pr']): f |= 1
             elif CARY(k) and (any(e < (a + b) / 2 < f_ for e, f_ in s['bez']) or len(TRAM.query(h.interpolate(.5, normalized=True), 'dwithin', 2.2 if s['n'] > 2 else 3.2))): f |= 2
             if s['dl'] and k < 3: f |= 8
-            V[k, f | (4 if most else 0), max(12, round(w * 5))].append(h.reverse() if oto else h)
+            for m_ in most: V[k, f | m_, max(12, round(w * 5))].append(h.reverse() if oto else h)
 # svodidla mezi pásy dálnic a okruhů
 SV, VSE, ST_ = [], [s['g'] for s in S if s['tr'] and not (s['jed'] and s['tr'] == 4)], None; ST_ = shapely.STRtree(VSE)
 for s in PAS:
@@ -306,7 +319,8 @@ def vyrez(x0, z0, x1, z1, jen=None):
         for h in shapely.get_parts(shapely.intersection(G[i], R)):
             if h.geom_type == 'LineString': L.append((K[i][0], K[i][1], np.array(h.coords)))
     return L
-V = d + 'silnice-3/'; os.makedirs(V, exist_ok=True)
+if os.environ.get('BEZ_MO'): pickle.dump([{k: s.get(k) for k in ('c', 'jed', 'w', 'n', 'k', 'odb', 'tr', 'g', 'off', 'h', 'aux', 'oto')} for s in S], open(os.environ.get('OSY', '/tmp/S.pkl'), 'wb')) # osy pro vyrovnani.py a propady.py
+V = d + 'silnice-4/'; os.makedirs(V, exist_ok=True)
 print('centrum', zapis(V + 'c.bin', vyrez(-HX - 16, -HZ - 16, HX + 16, HZ + 16)))
 b, mx = 0, 0
 for k in O['d']:
