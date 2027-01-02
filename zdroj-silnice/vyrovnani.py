@@ -50,6 +50,8 @@ for n, s, t, x, z, br, vl in osy(S, jenkr=True):
     g = teren(x, z); de = deska(x, z); cen = ok(x, z); y, zv = cil(s, t, x, z, br & cen, g, de); zem = ~br | zv; PR[n] = (t, x, z, zem, y, zv)
     m = zv | vada(t, y, s['k'], cen, zem)
     for i in np.flatnonzero(m & zem): HOT.append((x[i], z[i]))
+# další kola: body, které zbyly nebo vznikly vedle posunutého terénu (výstupy propady.py)
+for f in sys.argv[5:]: HOT += [tuple(p) for p in json.load(open(f))]
 HOT = np.array(HOT); HOT = HOT[~shapely.contains_xy(ZAK, HOT[:, 0], HOT[:, 1])]; print('horkých bodů', len(HOT))
 # konce mostů mimo centrum: mostovka z dat města končí i pár metrů nad terénem, zem se k ní zvedne
 NAJ = []; dk = mostovky(sys.argv[4])
@@ -64,7 +66,7 @@ for n, (t, x, z, zem, y, zv) in PR.items():
 print('nájezdů', len(NAJ))
 KH = cKDTree(HOT); ob = lambda x, z: KH.query(np.c_[x, z])[0] < np.where(ok(x, z), 32, 55)
 R = []                                                 # řádky soustavy: (uzly, váhy, cíl, váha)
-def rada(U, W, c, w): R.append((U, W, c, w))
+def rada(U, W, c, w, hl=0): R.append((U, W, c, w, np.full(len(U), hl)))   # hl = řádek hlídá hladkost osy, u zbylých propadů se zesílí
 KON_ = [(b['o'][0], b['o'][1]) for b in KC] + [(b['o'][-3], b['o'][-2]) for b in KC]; KK = cKDTree(np.array(KON_))
 for n, (t, x, z, zem, y, zv) in PR.items():
     a = ob(x, z) & zem
@@ -75,7 +77,9 @@ for n, (t, x, z, zem, y, zv) in PR.items():
         if len(i) < 3: continue
         xs, zs = x[i] + nx[i] * off, z[i] + nz[i] * off; c = ok(xs, zs); U, W = vahy(xs, zs)
         k = 3; j = np.arange(k, len(i) - k)
-        if len(j): rada(np.c_[U[j - k], U[j], U[j + k]], np.c_[W[j - k], -2 * W[j], W[j + k]], np.zeros(len(j)), np.where(c[j], 12. if s['k'] > 3 else 8., 4.) * v)
+        if len(j): rada(np.c_[U[j - k], U[j], U[j + k]], np.c_[W[j - k], -2 * W[j], W[j + k]], np.zeros(len(j)), np.where(c[j], 12. if s['k'] > 3 else 8., 4.) * v, s['k'] > 0)
+        j = np.arange(6, len(i) - 6); j = j[c[j]]
+        if len(j) and s['k']: rada(np.c_[U[j - 6], U[j], U[j + 6]], np.c_[W[j - 6], -2 * W[j], W[j + 6]], np.zeros(len(j)), np.full(len(j), 3. * v), 2)   # širší prohlubně v centru
         for e in (-1, -.5, .5, 1):
             o = sir + 1; Ue, We = vahy(xs + nx[i] * e * o, zs + nz[i] * e * o); rada(np.c_[U, Ue], np.c_[W, -We], np.zeros(len(i)), np.where(c, 2.5 if abs(e) < 1 else 1.5, .5 if abs(e) == 1 else 0) * v * (s['k'] > 0))
         q = zv[i]
@@ -103,7 +107,7 @@ for b in KC:
     o = np.array(b['o']).reshape(-1, 3)[:, :2]
     for a, c in ((o[0], o[1]), (o[-1], o[-2])):
         u = (a - c) / math.hypot(*(a - c)); q = np.array([a + u * f + np.array([-u[1], u[0]]) * e for f in (-2, 1, 4, 8, 12) for e in (-4, 0, 4)]); U, W = vahy(q[:, 0], q[:, 1]); rada(U, W, teren(q[:, 0], q[:, 1]), np.full(len(q), 12.))
-U4 = np.concatenate([np.pad(r[0], ((0, 0), (0, 12 - r[0].shape[1]))) for r in R]); W4 = np.concatenate([np.pad(r[1], ((0, 0), (0, 12 - r[1].shape[1]))) for r in R]); CC = np.concatenate([r[2] for r in R]); WW = np.concatenate([r[3] for r in R])
+U4 = np.concatenate([np.pad(r[0], ((0, 0), (0, 12 - r[0].shape[1]))) for r in R]); W4 = np.concatenate([np.pad(r[1], ((0, 0), (0, 12 - r[1].shape[1]))) for r in R]); CC = np.concatenate([r[2] for r in R]); WW = np.concatenate([r[3] for r in R]); HL = np.concatenate([r[4] for r in R]).astype(int)
 h0 = np.r_[H.reshape(-1), np.array(yo)]; uz = np.unique(U4[np.abs(W4) > 1e-9])
 # okolní uzly, do kterých se posun rozplyne
 okr = set(uz.tolist()); inv = {v: k for k, v in uo.items()}
@@ -128,15 +132,20 @@ KT_ = cKDTree(np.concatenate(B_))
 for n_ in np.flatnonzero(okr >= NC):
     a, b = int(zu[n_] - Z0), int(xu[n_] - X0); q = dm[max(0, a - 18):a + 18, max(0, b - 18) // 8:(b + 18) // 8]; vd[n_] *= 1 + 12 * np.unpackbits(q).mean() if q.size else 1
 vd[(okr >= NC) & (KT_.query(np.c_[xu, zu])[0] < 24)] *= 4
-m = (np.abs(W4) > 1e-9); rr = np.repeat(np.arange(len(U4)), 12)[m.ravel()]; cc = poz[U4.ravel()[m.ravel()]]; ww = (W4 * WW[:, None]).ravel()[m.ravel()]; zle = np.isin(np.arange(len(U4)), rr[cc < 0]); dob = ~zle[rr]; A = sp.csr_matrix((ww[dob], (rr[dob], cc[dob])), (len(U4), N)); bb = CC * WW - A @ h0[okr]; bb[zle] = 0
+def soustava(WW):
+    m = (np.abs(W4) > 1e-9); rr = np.repeat(np.arange(len(U4)), 12)[m.ravel()]; cc = poz[U4.ravel()[m.ravel()]]; ww = (W4 * WW[:, None]).ravel()[m.ravel()]; zle = np.isin(np.arange(len(U4)), rr[cc < 0]); dob = ~zle[rr]; A = sp.csr_matrix((ww[dob], (rr[dob], cc[dob])), (len(U4), N)); bb = CC * WW - A @ h0[okr]; bb[zle] = 0; return A, bb
 # hladkost posunu mezi sousedy
 ii, jj = [], []
 for q, i in zip(okr.tolist(), range(N)):
     for s_ in ((q + 1, q + GX) if q < NC else [uo.get((inv[q][0] + 1, inv[q][1]), -1), uo.get((inv[q][0], inv[q][1] + 1), -1)]):
         if 0 <= s_ < len(poz) and (q >= NC or s_ < NC) and poz[s_] >= 0: ii.append(i); jj.append(poz[s_])
 e = len(ii); Lp = sp.csr_matrix((np.r_[np.ones(e), -np.ones(e)], (np.r_[np.arange(e), np.arange(e)], np.r_[ii, jj])), (e, N)) * .6
-D_ = np.zeros(N); AtA = (A.T @ A + Lp.T @ Lp).tocsc(); Atb = A.T @ bb
-for it in range(8): w = vd ** 2 * .12 / (np.abs(D_) + .08); D_ = sl.spsolve(AtA + sp.diags(w), Atb)
+D_ = np.zeros(N); WP = WW
+for kolo in range(4):
+    A, bb = soustava(WP); AtA = (A.T @ A + Lp.T @ Lp).tocsc(); Atb = A.T @ bb
+    for it in range(8 if kolo == 0 else 5): w = vd ** 2 * .12 / (np.abs(D_) + .08); D_ = sl.spsolve(AtA + sp.diags(w), Atb)
+    hh = h0.copy(); hh[okr] += D_; zl = np.abs(np.nansum(W4 * hh[U4], 1)); z_ = (U4[:, 0] < NC) & ((HL == 1) & (zl > .3) | (HL == 2) & (zl > .8)); print('zbylých zlomů', int(z_.sum()))
+    WP = np.where(z_, WP * 2.5, WP)
 D_[np.abs(D_) < .03] = 0; print('uzlů', N, 'posunuto centrum', int((D_[okr < NC] != 0).sum()), 'okolí', int((D_[okr >= NC] != 0).sum()), 'největší', D_.max().round(2), D_.min().round(2))
 for t_, m_ in (('centrum', okr < NC), ('okolí', okr >= NC)): q_ = np.abs(D_[m_ & dum]); print('u domů', t_, 'nad 0,5 m', int((q_ > .5).sum()), 'nad 1,5 m', int((q_ > 1.5).sum()), 'nad 3 m', int((q_ > 3).sum()))
 V = {'c': [], 'o': {}}; pr = 0

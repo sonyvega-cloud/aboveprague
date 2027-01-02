@@ -1,4 +1,4 @@
-# Silnice celé Prahy -> praha-test/d/silnice-4/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
+# Silnice celé Prahy -> praha-test/d/silnice-5/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
 # python3 silnice.py <praha-test/d> <domy1m.bin z domy1m.mjs> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy
 # Zdroj OpenStreetMap přes Overture Maps (ODbL). Šířka je podle významu ulice, kde ji OSM zná, tak skutečná; všude se zúží, aby vozovka nelezla do domů.
 # Soubor (gzip): uint32 počet kusů; pak sloupce: druh u8, příznaky u8, půl šířky dm u8, počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
@@ -320,7 +320,7 @@ def vyrez(x0, z0, x1, z1, jen=None):
             if h.geom_type == 'LineString': L.append((K[i][0], K[i][1], np.array(h.coords)))
     return L
 if os.environ.get('BEZ_MO'): pickle.dump([{k: s.get(k) for k in ('c', 'jed', 'w', 'n', 'k', 'odb', 'tr', 'g', 'off', 'h', 'aux', 'oto')} for s in S], open(os.environ.get('OSY', '/tmp/S.pkl'), 'wb')) # osy pro vyrovnani.py a propady.py
-V = d + 'silnice-4/'; os.makedirs(V, exist_ok=True)
+V = d + 'silnice-5/'; os.makedirs(V, exist_ok=True)
 print('centrum', zapis(V + 'c.bin', vyrez(-HX - 16, -HZ - 16, HX + 16, HZ + 16)))
 b, mx = 0, 0
 for k in O['d']:

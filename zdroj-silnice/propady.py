@@ -119,4 +119,4 @@ if __name__ == '__main__':
         j = A.query(shapely.Point(v[1:3]).buffer(25)); hot.update(j.tolist()); G.append(v[:3] + (v[4], v[5], v[6], len(j)))
     print(dict(C), 'bodů', len(V), 'míst', len(G)); print('centrum', sum(g[4] for g in G), 'z toho u mostů', sum(g[4] and g[5] for g in G), '| okolí', sum(not g[4] for g in G), 'u mostů', sum(not g[4] and g[5] for g in G))
     for c in (True, False): print('CENTRUM' if c else 'OKOLÍ'); [print(f'{g[0]:.2f} m  {g[1]:.0f},{g[2]:.0f} druh {g[3]} most {g[5]} ×{g[6]}') for g in [g for g in G if g[4] == c][:40]]
-    if len(sys.argv) > 3: json.dump([[round(a, 2) if isinstance(a, float) else a for a in g] for g in G], open(sys.argv[3], 'w'))
+    if len(sys.argv) > 3: json.dump([[round(v[1], 1), round(v[2], 1)] for v in V], open(sys.argv[3], 'w'))   # místa pro další kolo vyrovnani.py
