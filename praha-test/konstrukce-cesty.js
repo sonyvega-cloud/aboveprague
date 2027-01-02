@@ -1,5 +1,5 @@
 // Silnice na mostech a v tunelech od kolegy: vozovka s čarami po hotových mostovkách, výřezy terénu u portálů, výška pro chůzi.
-// Data d/konstrukce-1/ skládá zdroj-silnice/konstrukce.py z konstrukce/mostovky.json. Po změně dat složku přejmenovat (roční mezipaměť).
+// Data d/konstrukce-2/ skládá zdroj-silnice/konstrukce.py z konstrukce/mostovky.json. Po změně dat složku přejmenovat (roční mezipaměť).
 import { SIL_F } from './silnice.js';
 const C = 32, R = .5, N = 66, G = 40, ZDVIH = .1, RADEK = 512, VYS = 32;
 
@@ -12,7 +12,7 @@ return textureLod(vyrA,(vec2(mod(n,vyrN),floor(n/vyrN))*${N}.+1.+fract(u)*${C / 
 export const vyrU = THREE => { const t = () => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { needsUpdate: true }); return { vyrT: { value: t() }, vyrA: { value: t() }, vyrO: { value: new THREE.Vector4() }, vyrN: { value: 0 } } };
 
 // teren(x, z) je výška země; oci = výška očí chodce
-export const konstrukceCesty = ({ THREE, U, svet, cam, gz, znovu, zemR, teren, oci = 1.65, cesta = 'd/konstrukce-1/' }) => {
+export const konstrukceCesty = ({ THREE, U, svet, cam, gz, znovu, zemR, teren, oci = 1.65, cesta = 'd/konstrukce-2/' }) => {
   const B = [], M = new Map, K = new THREE.Group(); K.name = 'konstrukce-cesty'; svet.add(K); let V = null;
   const vyrez = (x, z) => { if (!V) return false; const a = x / C - V.i, b = z / C - V.j, i = Math.floor(a), j = Math.floor(b); if (i < 0 || j < 0 || i >= V.w || j >= V.h) return false; const n = V.I[j * V.w + i]; if (!n) return false; const u = (a - i) * C / R + .5, v = (b - j) * C / R + .5, p = u | 0, q = v | 0, f = u - p, g = v - q, o = (n - 1) * N * N + q * N + p, A = V.A; return (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + N] * (1 - f) + A[o + N + 1] * f) * g > 128 };
   const hotovo = Promise.all([gz(cesta + 'vyrezy.bin'), fetch(cesta + 'cesty.json').then(o => { if (!o.ok) throw Error(o.status); return o.json() }), fetch('d/mosty-okoli.json').then(o => o.ok ? o.json() : []).catch(() => [])]).then(([b, L, Mo]) => {
@@ -60,7 +60,8 @@ export const konstrukceCesty = ({ THREE, U, svet, cam, gz, znovu, zemR, teren, o
   const zarez = L => { const P = [], I = [], x = L[0][0], z = L[0][1]; L.forEach((r, i) => { for (const a of [0, 4]) for (const h of [2, 3]) P.push(r[a] - x, r[a + h] + (h === 3 ? Math.min(.25, Math.max(0, r[a + 3] - r[a + 2]) * .5) : 0), r[a + 1] - z); if (i) for (const [a, b] of [[0, 2], [0, 1], [2, 3]]) { const n = i * 4; I.push(n - 4 + a, n + a, n - 4 + b, n + a, n + b, n - 4 + b) } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#c3bcaf', roughness: 1, side: 2, flatShading: true })); m.position.set(x, 0, z); m.receiveShadow = true; m.name = 'zářez'; K.add(m) };
   const pryc = b => { b.m.geometry.dispose(); b.m.userData.n?.dispose(); b.m.userData.t.dispose(); b.m.material.dispose(); K.remove(b.m); b.m = null };
-  // jen zblízka, jedna větev za tik; stoji(id) = model konstrukce je postavený podrobně
-  const obnov = stoji => { const c = cam.position; let st = 0; for (const b of B) { if (b.cx === undefined) { b.cx = Math.round((b.x0 + b.x1) / 2); b.cz = Math.round((b.z0 + b.z1) / 2) } const d = Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.z0 - c.z, 0, c.z - b.z1), Math.max(0, c.y - 60)), chci = d < (b.m ? 800 : 650) && (b.t || b.z || !stoji || stoji(b.i)); if (!chci && b.m) pryc(b), znovu(2); else if (chci && !b.m && !st++) { b.m = postav(b); znovu(2) } else if (chci && !b.m) znovu(4) } };
+  // jen zblízka, nejbližší napřed, dvě větve za tik; stoji(id) = model konstrukce je postavený podrobně
+  const obnov = stoji => { const c = cam.position, F = []; for (const b of B) { if (b.cx === undefined) { b.cx = Math.round((b.x0 + b.x1) / 2); b.cz = Math.round((b.z0 + b.z1) / 2) } const d = Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.z0 - c.z, 0, c.z - b.z1), Math.max(0, c.y - 60)), chci = d < (b.m ? 800 : 650) && (b.t || b.z || !stoji || stoji(b.i)); if (!chci && b.m) pryc(b), znovu(2); else if (chci && !b.m) { let m = 1e9; for (let i = 0; i < b.o.length; i += 9) m = Math.min(m, Math.hypot(b.o[i] - c.x, b.o[i + 1] - c.z)); F.push([m, b]) } }
+    F.sort((p, q) => p[0] - q[0]); for (const [, b] of F.slice(0, 2)) b.m = postav(b), znovu(2); if (F.length > 2) znovu(4) };
   return { B, K, hotovo, vyrid, vyrez, vyska, zed, naVetvi, obnov, stav: () => B.filter(b => b.m).length };
 };

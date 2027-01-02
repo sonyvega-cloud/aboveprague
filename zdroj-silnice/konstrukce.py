@@ -1,11 +1,13 @@
 """Silnice na mostech a v tunelech: python3 konstrukce.py <mostovky.json od kolegy> <konstrukce.json se seznamem> <d/>
-Z hotových mostovek složí d/konstrukce-1/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
+Z hotových mostovek složí d/konstrukce-2/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
 Po změně dat složku přejmenovat (roční mezipaměť) tady, ve vercel.json a v konstrukce-cesty.js."""
-import sys, json, math, gzip, os, struct
+import sys, re, json, math, gzip, os, struct
 import numpy as np, shapely
-M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-1/'; os.makedirs(d, exist_ok=True)
+M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-2/'; os.makedirs(d, exist_ok=True)
 K = K if isinstance(K, list) else K.get('konstrukce', K); K = {a['id']: a for a in (K if isinstance(K, list) else K.values())}
 TUN = M.get('tunely', {})
+# nadjezdy, které v mapě nestojí, a Slavičí most, který má model v okolni/ a vozovku z mosty-okoli.py
+VYN = {'S064', *re.search(r"VYN = new Set\('([^']*)'", open(sys.argv[3].rstrip('/') + '/../konstrukce/seznam.js').read())[1].split()}
 def druh(v):
     t, n, jed, aux = v['trida'], v['pruhu'] or 1, v['jednosmerna'], v['pripojovaciPruh']
     if t not in ('motorway', 'trunk', 'primary'): return {'secondary': 3 if n > 1 and not jed else 2, 'tertiary': 2}.get(t, 1)
@@ -14,7 +16,7 @@ def druh(v):
     return z + (0 if n < 2 else min(n - 1, 5))
 B = []
 for id, L in M.items():
-    if id == 'tunely': continue
+    if id == 'tunely' or id in VYN: continue
     for v in L:
         q = next(a for a in K[id]['vetve'] if a['vetev'] == v['vetev']); o = np.array(v['osa']); n = len(o)
         b = dict(i=id, v=v['vetev'], k=druh(q), w=round(v['sirka'] * 5), o=[round(float(x), 2) for x in o.ravel()])
@@ -44,7 +46,7 @@ DL = {}
 def zem(x, z):
     i, j = math.floor(x / 1000), math.floor(z / 1000); k = f'{i}_{j}'
     if k not in DL:
-        f = next(f for f in (sys.argv[3].rstrip('/') + '/' + o + k + '.d' for o in ('okoli-k1/', 'okoli3/', 'okoli/')) if os.path.exists(f)); DL[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
+        f = next(f for f in (sys.argv[3].rstrip('/') + '/' + o + k + '.d' for o in ('okoli-k2/', 'okoli3/', 'okoli/')) if os.path.exists(f)); DL[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
     t = DL[k]; a, b = min(x / 20 - i * 50, 49.999), min(z / 20 - j * 50, 49.999); i, j = int(a), int(b); f, g = a - i, b - j
     return float(t[j, i] + f * (t[j, i + 1] - t[j, i]) + g * (t[j + 1, i] - t[j, i]) if f + g < 1 else t[j + 1, i + 1] + (1 - f) * (t[j + 1, i] - t[j + 1, i + 1]) + (1 - g) * (t[j, i + 1] - t[j + 1, i + 1]))
 ZV = []
@@ -71,6 +73,22 @@ for q in ZAREZY:
         b_ = dict(i=q['id'], v=v, k=k, w=round(w * 5), l=[90] * (len(O_) // 3), p=[90] * (len(O_) // 3), o=O_, z=1, u=[0, 0])
         if v == 1: b_['r'] = L
         B.append(b_)
+# spojky: konec jedné konstrukce a začátek další, mezi kterými chybí pár metrů vozovky (třeba Lochkovský most a tunel)
+KO = []
+for n, b in enumerate(B):
+    o = np.array(b['o']).reshape(-1, 3)
+    if len(o) > 2 and b['i'][0] in 'ST': KO += [(n, 0, o[0], (o[0] - o[2])[:2]), (n, 1, o[-1], (o[-1] - o[-3])[:2])]
+SP = []
+for q, (n, e, a, u) in enumerate(KO):
+    for m, f, c, v in KO[q + 1:]:
+        w = (c - a)[:2]; l = math.hypot(*w)
+        if B[n]['i'] == B[m]['i'] or not 2 < l < 25 or abs(c[2] - a[2]) > l * .2 or u @ w < .75 * l * math.hypot(*u) or -(v @ w) < .75 * l * math.hypot(*v): continue
+        b = B[n]; P_ = [a + (c - a) * t for t in np.linspace(0, 1, max(4, math.ceil(l / 2) + 1))]
+        if max(abs(a[0]), abs(c[0])) > 2786 or max(abs(a[1]), abs(c[1])) > 2503:                 # vozovka nesmí zajet pod zem, ani krajem
+            h = b['w'] / 10 + .5; nx, nz = -w[1] / l * h, w[0] / l * h; P_ = [np.array([x, z, max(y, *(zem(x + nx * q, z + nz * q) + .12 for q in (-1, -.5, 0, .5, 1)))]) for x, z, y in P_]
+        if sum(x in (b['i'] + '/' + str(b['v']) + '/' + str(e), B[m]['i'] + '/' + str(B[m]['v']) + '/' + str(f)) for s_ in SP for x in s_['s']): continue
+        SP.append(dict(i='P', v=len(SP) + 1, k=max(b['k'], B[m]['k']), w=min(b['w'], B[m]['w']), o=[round(float(x), 2) for p in P_ for x in p], z=1, n=[1] * len(P_), u=[0, 0], s=[b['i'] + '/' + str(b['v']) + '/' + str(e), B[m]['i'] + '/' + str(B[m]['v']) + '/' + str(f)]))
+for b in SP: print('spojka', *b.pop('s'), b['o'][:3], b['o'][-3:]); B.append(b)
 json.dump(B, open(d + 'cesty.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 # výřezy: vzdálenost od okraje ve čtvercích 32 m po půl metru, 128 = okraj, 32 na metr, víc = uvnitř
 C, R, N = 32, .5, 66

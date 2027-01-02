@@ -1,12 +1,12 @@
 # Silnice celé Prahy
 
-Osy ulic z OpenStreetMap přes Overture Maps (ODbL). Kreslí je `praha-test/silnice.js`, data jsou v `praha-test/d/silnice-5/`.
+Osy ulic z OpenStreetMap přes Overture Maps (ODbL). Kreslí je `praha-test/silnice.js`, data jsou v `praha-test/d/silnice-6/`.
 
 1. `node domy1m.mjs` složí mřížku domů po metru (`/tmp/domy1m.bin`), podle ní se vozovky zužují.
 2. `python3 pruhy.py` dohledá skutečné počty pruhů, šířky a povrch (`pruhy.json.gz`, asi 6 minut). Stačí po nové verzi Overture.
 3. `python3 silnice.py ../praha-test/d /tmp/domy1m.bin [vydání Overture]` složí data. Potřebuje pyarrow, shapely, numpy, scipy.
 
-- Složka `silnice-5` má ve `vercel.json` mezipaměť na rok. **Po změně dat ji přejmenuj** (další číslo) tady, ve `vercel.json` i v `silnice.js`.
+- Složka `silnice-6` má ve `vercel.json` mezipaměť na rok. **Po změně dat ji přejmenuj** (další číslo) tady, ve `vercel.json` i v `silnice.js`.
 - Po nové verzi `d/okoli3/`, `d/steny.bin` nebo `d/mosty.bin` pusť obojí znovu.
 - Počet pruhů je z OSM (Daylight v1.58, stav asi 2024), známý skoro u všech dálnic, okruhů a hlavních ulic. Šířka se z něj počítá, u malých ulic je odhad podle významu.
 - Připojovací pruh se pozná z `turn:lanes`, posun osy z `placement`. Svodidla jsou dopočtená doprostřed mezi protisměrné pásy dálnic a okruhů.
@@ -14,8 +14,9 @@ Osy ulic z OpenStreetMap přes Overture Maps (ODbL). Kreslí je `praha-test/siln
 ## Mosty, nadjezdy a silniční tunely (modely od kolegy)
 
 - Modely jsou v `praha-test/konstrukce/` (od kolegy beze změny), zapojuje je `praha.js`. Silnice po nich, výřezy země a chůzi tunelem dělá `praha-test/konstrukce-cesty.js`.
-- Po nové předávce: zkopírovat `*.js`, dlaždice z `okoli-dlazdice/` do nové složky `d/okoli-k…/` (seznam `BEZ` v `okoli.js`), pak `python3 konstrukce.py <mostovky.json> <konstrukce.json ze zadání> ../praha-test/d` a nakonec `silnice.py`, který na hotových konstrukcích silnici z terénu odebere.
-- Složky `konstrukce-1`, `okoli-k1` a `silnice-…` mají mezipaměť na rok, po změně dat je přejmenovat.
+- Po nové předávce: zkopírovat `*.js` do `praha-test/konstrukce/`, v `seznam.js` nechat řádek `VYN` (nadjezdy, které v mapě nestojí: vedou domem nebo mají prudké konce) a pustit `vse.sh <mostovky.json> <konstrukce.json>`. `okoli-dlazdice/` od kolegy nepoužívat: `bez-mostu.py` vyjme nahrazené šedé mosty přímo z našich dlaždic `d/okoli3/` do `d/okoli-k2/` a zapíše `praha-test/okoli-k2.js`.
+- `konstrukce.py` sám doplní spojku tam, kde mezi koncem mostu a další konstrukcí chybí pár metrů vozovky (`i: 'P'` v cesty.json). Slavičí most (S064) má model v `okolni/`, z předávky se nebere.
+- Složky `konstrukce-2`, `okoli-k2` a `silnice-…` mají mezipaměť na rok, po změně dat je přejmenovat.
 - Kde konstrukce ještě není, leží silnice mimo centrum na terénu.
 
 ## Propady a mosty mimo centrum
@@ -23,6 +24,6 @@ Terén ze sítě po 4 m (centrum) a 20 m (okolí) má u mostů, nájezdů a opě
 - `silnice.py` s BEZ_MO=1: osy silnic do /tmp/S.pkl,
 - `vyrovnani.py` ve třech kolech s kontrolou `propady.py`: d/vyrovnani.json, posuny uzlů terénu pod silnicemi; teren.bin ani dlaždice se nemění, přičítá se až v prohlížeči,
 - `mosty-okoli.py`: d/mosty-okoli.json, vozovky na šedých mostech mimo centrum a nájezdy na násypu (kreslí konstrukce-cesty.js); co dodá kolega, se vynechá samo,
-- `silnice.py` znovu: d/silnice-5,
+- `silnice.py` znovu: d/silnice-6,
 - `propady.py`: kontrola, seznam nejhorších skoků ve výšce v /tmp/propady.txt.
 Potřebuje numpy, scipy, shapely a three.js 0.186.1 rozbalené v /tmp/three/package.

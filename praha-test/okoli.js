@@ -5,7 +5,7 @@ const TRI = (mobil, slaby) => slaby ? { S: 1500, MS: 8, P: 0, MP: 0, naraz: 2 } 
 import { kolejeOkoli } from './koleje-okoli.js';
 import { tvaryChuze, KROK } from './chuze-okoli.js';
 // dlaždice bez starých šedých mostů, místo kterých stojí modely z konstrukce/
-const BEZ = new Set(['-1_4', '-1_5', '-2_5', '1_-4', '1_5', '2_-4', '2_4', '3_4', '3_5', '4_2', '4_3', '5_5', '6_2']), BEZ_C = 'd/okoli-k1/';
+import { BEZ, BEZ_C } from './okoli-k2.js';
 export const okoli = async ({ KC, vyr = {}, SIL, KO, kmG, kmM, THREE, svet, cam, ov, znovu, mobil, r, zemC, U, matZem, domG, rozbal, mBl, mDa, koD, koM, barvi, lesy, gz, bok, zemR, cesta = 'd/okoli3/', lampyF = 'd/lampy-okoli.bin' }) => {
   const M = await (await fetch(cesta + 'okoli.json')).json(), { TL, I0, I1, J0, J1, SX, SZ } = M, L = TRI(mobil, mobil && (navigator.deviceMemory ?? 4) < 4 || navigator.connection?.saveData), K = new THREE.Group(), hx = SX / 2, hz = SZ / 2, konC = h => Math.floor(h / 2) * 4 - h; svet.add(K); // konC: terén centra končí na východě a jihu na násobku 4 m
   const S = { prenos: 0, soubory: 0, bezi: 0, chyby: 0 }, tex = async u => { const o = await fetch(u); if (!o.ok) throw Error(o.status); const b = await o.blob(); S.prenos += b.size; S.soubory++; const i = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); return Object.assign(new THREE.Texture(i), { flipY: false, anisotropy: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, needsUpdate: true }) };

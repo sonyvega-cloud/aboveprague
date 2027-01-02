@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 import scipy.sparse as sp, scipy.sparse.linalg as sl
 S = pickle.load(open(sys.argv[2], 'rb')); ok = lambda x, z: (np.abs(x) < HX) & (np.abs(z) < HZ)
 # místa, kde výšku řídí něco jiného: tunely a průkopy kolegy, Vyšehradský tunel, koleje mimo centrum
-KC = [b for b in json.load(open(d + 'konstrukce-1/cesty.json'))]; ZAK = zakaz(KC)
+KC = [b for b in json.load(open(d + 'konstrukce-2/cesty.json'))]; ZAK = zakaz(KC)
 NC = GX * GZ; uo = {}; yo = []                                        # uzly: centrum 0..NC-1, okolí NC + pořadí podle (I, J) po 20 m
 def uzlyO(I, J):
     r = np.empty(len(I), int)

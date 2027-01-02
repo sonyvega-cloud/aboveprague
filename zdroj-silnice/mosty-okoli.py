@@ -1,9 +1,9 @@
 # Vozovky na mostech mimo centrum, které v datech města stojí jako prostá deska (a na modelech v okolni/), a nájezdy k nim.
-# PO=1 python3 mosty-okoli.py <praha-test/d> <S.pkl> <mostovky.bin> -> d/mosty-okoli.json, stejný tvar jako konstrukce-1/cesty.json: o = osa po 4 m, n = úseky bodů na násypu
+# PO=1 python3 mosty-okoli.py <praha-test/d> <S.pkl> <mostovky.bin> -> d/mosty-okoli.json, stejný tvar jako konstrukce-2/cesty.json: o = osa po 4 m, n = úseky bodů na násypu
 import sys, os; os.environ['PO'] = '1'; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from propady import *
 S = pickle.load(open(sys.argv[2], 'rb')); dk = mostovky(sys.argv[3]); B = []; NAJ = []; C = collections.Counter()
-KC = json.load(open(d + 'konstrukce-1/cesty.json')); ZAK = shapely.union_all([shapely.LineString(np.array(b['o']).reshape(-1, 3)[:, :2]).buffer(6) for b in KC]); shapely.prepare(ZAK)
+KC = json.load(open(d + 'konstrukce-2/cesty.json')); ZAK = shapely.union_all([shapely.LineString(np.array(b['o']).reshape(-1, 3)[:, :2]).buffer(6) for b in KC]); shapely.prepare(ZAK)
 for n, s, t, x, z, br, vl in osy(S, 62.):
     i = np.flatnonzero(br & vl)
     if len(i) < 3: continue
