@@ -6,7 +6,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from propady import *
 import re
 S = pickle.load(open(sys.argv[2], 'rb')); POD = json.load(open(sys.argv[3])); KON = d + '../konstrukce/'; ZDE = os.path.dirname(os.path.abspath(__file__)) + '/'
-KC = [b for b in json.load(open(d + 'konstrukce-5/cesty.json')) if b['i'][0] in 'ST']; LS = shapely.LineString; C = collections.Counter(); PROC = []
+KC = [b for b in json.load(open(d + 'konstrukce-6/cesty.json')) if b['i'][0] in 'ST']; LS = shapely.LineString; C = collections.Counter(); PROC = []
 def deskaK(b):
     o = np.array(b['o']).reshape(-1, 3)[:, :2]; t = np.gradient(o, axis=0); t /= np.hypot(*t.T)[:, None] + 1e-9; N = np.c_[-t[:, 1], t[:, 0]]; l = np.array(b.get('l', [b['w']] * len(o)))[:, None] / 10; p = np.array(b.get('p', [b['w']] * len(o)))[:, None] / 10
     return shapely.union_all([shapely.make_valid(shapely.Polygon([*(o - N * l)[i:i + 2], *(o + N * p)[i:i + 2][::-1]])) for i in range(len(o) - 1)])

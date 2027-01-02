@@ -1,5 +1,5 @@
 """Lávky pro pěší od kolegy: které vynechat a výšky pro chůzi.
-python3 lavky.py <praha-test/> <S.pkl> -> d/konstrukce-5/lavky.json (osy pro chůzi) a řádek VYNL v konstrukce/seznam.js
+python3 lavky.py <praha-test/> <S.pkl> -> d/konstrukce-6/lavky.json (osy pro chůzi) a řádek VYNL v konstrukce/seznam.js
 Vynechá lávky, které leží nízko přes silnici nebo z poloviny v domě. Pouští se po konstrukce.py a silnice.py s BEZ_MO=1, před bez-mostu.py."""
 import sys, os, re; ZDE = os.path.dirname(os.path.abspath(__file__)) + '/'; sys.path.insert(0, ZDE); P = sys.argv[1].rstrip('/') + '/'; SP_ = sys.argv[2]; sys.argv = ['x', P + 'd/', SP_, '/tmp/x.json']
 from propady import *
@@ -24,5 +24,5 @@ for id, B in L.items():
                 if .25 < v < 2.6: sil = round(v, 1)
     if id not in BM and (sil or de and vd / de > .5): VYN[id] = f'silnice {sil}' if sil else f'dům {vd / de:.0%}'; continue
     for b in B: V.append(dict(i=id, v=b['vetev'], k=0, w=round(b['sirka'] * 5, 1), o=[round(c, 2) for q in b['osa'] for c in q], jen=1))
-json.dump(V, open(d + 'konstrukce-5/lavky.json', 'w'), separators=(',', ':')); f = P + 'konstrukce/seznam.js'; s = open(f).read(); s, n = re.subn(r"VYNL = new Set\('[^']*'", "VYNL = new Set('" + ' '.join(sorted(VYN)) + "'", s); assert n == 1; open(f, 'w').write(s)
+json.dump(V, open(d + 'konstrukce-6/lavky.json', 'w'), separators=(',', ':')); f = P + 'konstrukce/seznam.js'; s = open(f).read(); s, n = re.subn(r"VYNL = new Set\('[^']*'", "VYNL = new Set('" + ' '.join(sorted(VYN)) + "'", s); assert n == 1; open(f, 'w').write(s)
 print('větví', len(V), 'vynecháno', len(VYN), VYN)

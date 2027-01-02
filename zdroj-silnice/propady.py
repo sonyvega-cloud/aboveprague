@@ -102,7 +102,7 @@ def naDesce(S):
         o = np.flatnonzero(vl)[0]; L = s['g'].length; kr = L / (vl.sum() - 1); V[n] = [(max(0, (A[0] - o - .5) * kr), min(L, (A[-1] - o + .5) * kr)) for A in np.split(j, np.flatnonzero(np.diff(j) > 1) + 1)]
     return V
 if __name__ == '__main__':
-    KC = json.load(open(d + 'konstrukce-5/cesty.json')); ZAK = zakaz(KC)
+    KC = json.load(open(d + 'konstrukce-6/cesty.json')); ZAK = zakaz(KC)
     S = pickle.load(open(sys.argv[2], 'rb')); V = []; C = collections.Counter()
     for n, s, t, x, z, br, vl in osy(S, jenkr=True):
         L = s['g'].length

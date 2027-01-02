@@ -1,5 +1,5 @@
 // Silnice podle skutečnosti (OpenStreetMap): vozovka ve správné šířce, odlišená podle významu, s jízdními pruhy a přechody.
-// Data d/silnice-8/ skládá zdroj-silnice/silnice.py. Z os ulic se tady spočítá textura vzdáleností od kraje vozovky; hranu i čáry z ní ostře dokreslí grafika,
+// Data d/silnice-9/ skládá zdroj-silnice/silnice.py. Z os ulic se tady spočítá textura vzdáleností od kraje vozovky; hranu i čáry z ní ostře dokreslí grafika,
 // takže silnice leží přesně na terénu, stačí malá textura a řídí se počasím, roční dobou i nocí stejně jako zbytek země.
 // Kanály textury: R vzdálenost od kraje (uvnitř kladná), G druh, B odstup od osy, A přerušování čar (1 = přechod, .05 = dlažba).
 // DRUH: 0 příjezdová, 1 místní, 2 sběrná, 3 sběrná se středovou čarou; 4 + typ hlavní, 17 + typ dálnice a okruh, 30 svodidla mezi pásy
@@ -36,21 +36,22 @@ float px=max(fwidth(g.x),fwidth(g.y)),i=floor(texelFetch(silI,ivec2(u),0).r*255.
 vec2 p=(vec2(mod(i,silN),floor(i/silN))*${BP}.+1.5+fract(u)*${BU}.)/vec2(textureSize(silB,0));silnice(c,textureLod(silB,p,0.),px,1.,1.);}
 `;
 
-export const rozbalSilnice = b => { const u = new Uint8Array(b), n = new DataView(b).getUint32(0, true); let o = 4; const k = u.subarray(o, o += n), f = u.subarray(o, o += n), w = u.subarray(o, o += n), P = new Uint16Array(n); let m = 0; for (let i = 0; i < n; i++) m += P[i] = u[o + i] | u[o + n + i] << 8; o += 2 * n;
+export const rozbalSilnice = b => { const u = new Uint8Array(b), n = new DataView(b).getUint32(0, true); let o = 4; const k = u.subarray(o, o += n), f = u.subarray(o, o += n), w = u.subarray(o, o += n), v = u.subarray(o, o += n), fz = u.subarray(o, o += n), ry = u.subarray(o, o += n), P = new Uint16Array(n); let m = 0; for (let i = 0; i < n; i++) m += P[i] = u[o + i] | u[o + n + i] << 8; o += 2 * n;
   const X = new Int32Array(m), Z = new Int32Array(m), cti = A => { for (let i = 0; i < m; i++) { const z = u[o + i] | u[o + m + i] << 8; A[i] = z >> 1 ^ -(z & 1) } o += 2 * m }; cti(X); cti(Z); const R = []; let x = 0, z = 0;
-  for (let i = 0, a = 0; i < n; i++) { let p = x += X[a], q = z += Z[a], x0 = p, x1 = p, z0 = q, z1 = q; X[a] = p; Z[a] = q; for (let j = a + 1; j < a + P[i]; j++) { X[j] = p += X[j]; Z[j] = q += Z[j]; if (p < x0) x0 = p; if (p > x1) x1 = p; if (q < z0) z0 = q; if (q > z1) z1 = q } R.push({ k: k[i], pr: f[i] & 1, bez: f[i] & 2, most: !!(f[i] & 4), dl: f[i] & 8, w: w[i] / 10, a, n: P[i], X, Z, x0, x1, z0, z1 }); a += P[i] } return R };
+  for (let i = 0, a = 0; i < n; i++) { let p = x += X[a], q = z += Z[a], x0 = p, x1 = p, z0 = q, z1 = q; X[a] = p; Z[a] = q; for (let j = a + 1; j < a + P[i]; j++) { X[j] = p += X[j]; Z[j] = q += Z[j]; if (p < x0) x0 = p; if (p > x1) x1 = p; if (q < z0) z0 = q; if (q > z1) z1 = q } R.push({ k: k[i], pr: f[i] & 1, bez: f[i] & 18, pod: f[i] & 16, most: !!(f[i] & 4), dl: f[i] & 8, w: Math.max(w[i], v[i]) / 10, w0: w[i] / 10, w1: v[i] / 10, fz: fz[i] / 256 * 9, ry: ry[i] / 255 + .5, a, n: P[i], X, Z, x0, x1, z0, z1 }); a += P[i] } return R };
 
 // kusy silnic -> textura w × h bodů od (ox, oz) po px metrech; kr je velikost jednotky dat v metrech
 export const namaluj = (L, ox, oz, w, h, px, kan, kr = .1) => { const T = new Uint8Array(w * h * kan), E = new Float32Array(w * h).fill(-DOS - .5);
-  for (const s of L) { if (s.k === 30) continue; const r = s.w + DOS, { X, Z, a, n, k } = s; if (s.x1 * kr + r < ox || s.x0 * kr - r > ox + w * px || s.z1 * kr + r < oz || s.z0 * kr - r > oz + h * px) continue; const g = k * 8, cary = CARY(k) && !s.bez; let d = 0;
+  for (const s of L) { if (s.k === 30) continue; const r = s.w + DOS, { X, Z, a, n, k } = s; if (s.x1 * kr + r < ox || s.x0 * kr - r > ox + w * px || s.z1 * kr + r < oz || s.z0 * kr - r > oz + h * px) continue; const g = (s.pod ? k > 16 ? 17 : 4 : k) * 8, kraj = k > 16 && (k === 17 || s.pod), cary = CARY(k) && !s.bez; // kraj: jednopruhová větev dálnice má jen čáry po krajích
+    let d = 0, kw = 0; if (s.w0 !== s.w1) { for (let i = a + 1; i < a + n; i++) kw += Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) * kr; kw = (s.w1 - s.w0) / (kw || 1) }
     for (let i = a + 1; i < a + n; i++) { const x1 = X[i - 1] * kr - ox, z1 = Z[i - 1] * kr - oz, x2 = X[i] * kr - ox, z2 = Z[i] * kr - oz, dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, d0 = d; d += l;
       const j0 = Math.max(0, Math.ceil((Math.min(z1, z2) - r) / px - .5)), j1 = Math.min(h - 1, Math.floor((Math.max(z1, z2) + r) / px - .5)), xa = Math.min(x1, x2) - r, xb = Math.max(x1, x2) + r, sp = Math.abs(uz) > .02 ? r / Math.abs(uz) : 1e9;
       for (let j = j0; j <= j1; j++) { const z = (j + .5) * px - z1, xs = Math.abs(uz) > .02 ? x1 + z * ux / uz : 0, i0 = Math.max(0, Math.ceil(Math.max(xa, xs - sp) / px - .5)), i1 = Math.min(w - 1, Math.floor(Math.min(xb, xs + sp) / px - .5));
-        for (let q = i0; q <= i1; q++) { const x = (q + .5) * px - x1, t = x * ux + z * uz, o = x * uz - z * ux, v = t < 0 ? Math.hypot(x, z) : t > l ? Math.hypot(t - l, o) : Math.abs(o), e = s.w - v - (k > 3 ? t < 0 && i === a + 1 ? -t * .6 : t > l && i === a + n - 1 ? (t - l) * .6 : 0 : 0), // přes konec velké silnice má přednost ta, co navazuje
-          m = j * w + q; if (e <= E[m]) continue; E[m] = e; const c = m * kan; T[c] = Math.max(0, Math.min(255, 128.5 + e * K)); T[c + 1] = g;
-          if (kan > 2) { T[c + 2] = Math.max(0, Math.min(255, 128.5 + (o < 0 ? -v : v) * K)); T[c + 3] = s.dl ? 13 : s.pr ? 255 : cary ? 38 + 115 * (1 - Math.abs(2 * ((d0 + t) / 9 % 1) - 1)) : 0 } } } } } return T };
+        for (let q = i0; q <= i1; q++) { let e; const x = (q + .5) * px - x1, t = x * ux + z * uz, o = x * uz - z * ux, v = t < 0 ? Math.hypot(x, z) : t > l ? Math.hypot(t - l, o) : Math.abs(o); e = s.w0 + kw * (d0 + Math.max(0, Math.min(l, t))) - v - (k > 3 ? t < 0 && i === a + 1 ? -t * .6 : t > l && i === a + n - 1 ? (t - l) * .6 : 0 : 0); // přes konec velké silnice má přednost ta, co navazuje
+          const m = j * w + q; if (s.pod && e > 1.3) e = 1.3; if (e <= E[m]) continue; E[m] = e; const c = m * kan; T[c] = Math.max(0, Math.min(255, 128.5 + e * K)); T[c + 1] = g;
+          if (kan > 2) { T[c + 2] = Math.max(0, Math.min(255, 128.5 + (o < 0 ? -v : v) * K)); T[c + 3] = s.dl ? 13 : s.pr ? 255 : cary ? 38 + 115 * (1 - Math.abs(2 * (((d0 + t) * s.ry + s.fz + 9) / 9 % 1) - 1)) : kraj ? 38 : 0 } } } } } return T };
 
-export const silniceMesta = ({ THREE, gz, U, M, znovu, cesta = 'd/silnice-8/' }) => {
+export const silniceMesta = ({ THREE, gz, U, M, znovu, cesta = 'd/silnice-9/' }) => {
   const { SX, SZ } = M, obr = (T, w, h, kan, mip = true) => Object.assign(new THREE.DataTexture(T, w, h, kan > 2 ? THREE.RGBAFormat : THREE.RGFormat), { unpackAlignment: 1, magFilter: THREE.LinearFilter, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, generateMipmaps: mip, anisotropy: mip ? 4 : 1, needsUpdate: true });
   // textura má kolem dokola bod navíc, ať na švu dlaždic silnice navazuje
   const kus = (L, x0, z0, sx, sz, px, kan, kr) => { const w = Math.ceil(sx / px) + 2, h = Math.ceil(sz / px) + 2, t = obr(namaluj(L, x0 - px, z0 - px, w, h, px, kan, kr), w, h, kan); return { t, o: [x0 - px, z0 - px, 1 / (w * px), 1 / (h * px)] } };

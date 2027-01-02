@@ -197,7 +197,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.45,.52)*${blizko ? 'mix(1.,.42+.
 
   // ---------- koleje, sochy, lampy ----------
   const dlaz = (x, z) => clamp((x + SX / 2) / TL | 0, 0, NTX - 1) + NTX * clamp((z + SZ / 2) / TL | 0, 0, NTZ - 1);
-  KC = konstrukceCesty({ THREE, U, svet, cam, gz, znovu, zemR: () => zemR, teren: (x, z) => mimoC(x, z) ? oko.vyska(x, z) : zemM(x, z), oci: 1.7 });
+  KC = konstrukceCesty({ THREE, U, svet, cam, gz, znovu, zemR: () => zemR, teren: (x, z) => mimoC(x, z) ? oko.vyska(x, z) : zemM(x, z), stin: stMr, oci: 1.7, lampy: () => oko?.lampV() ? { f: oko.lampa, v: oko.lampV() } : null });
   const KO = koleje({ THREE, kol: kol.concat(tun.koleje), zem, most, chod, chodOd, H, M, dlaz, stred, U, stMr, NT }); D.forEach(d => { const k = KO.zdalky(d); if (k.length) d.dal.add(...k) });
   const kam = new THREE.MeshStandardMaterial({ color: '#a39a88', roughness: 1, flatShading: true }), kvB = (w, h, d, y, x = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
   { const soG = mergeGeometries([kvB(1.3, 1.5, 1.3, .75), kvB(1.6, .2, 1.6, 1.55), new THREE.CylinderGeometry(.26, .5, 1.5, 7).translate(0, 2.4, 0), new THREE.CylinderGeometry(.34, .28, .55, 7).translate(0, 3.3, 0), new THREE.SphereGeometry(.21, 7, 6).translate(0, 3.78, 0)].map(g => g.toNonIndexed()));
