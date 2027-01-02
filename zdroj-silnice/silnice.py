@@ -1,4 +1,4 @@
-# Silnice celé Prahy -> praha-test/d/silnice-7/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
+# Silnice celé Prahy -> praha-test/d/silnice-8/ (centrum c.bin, okolí po dlaždicích 1 km, obzor o.bin)
 # python3 silnice.py <praha-test/d> <domy1m.bin z domy1m.mjs> [vydání Overture]     potřebuje pyarrow, shapely, numpy, scipy
 # Zdroj OpenStreetMap přes Overture Maps (ODbL). Šířka je podle významu ulice, kde ji OSM zná, tak skutečná; všude se zúží, aby vozovka nelezla do domů.
 # Soubor (gzip): uint32 počet kusů; pak sloupce: druh u8, příznaky u8, půl šířky dm u8, počet bodů u16 (dolní a horní bajty), přírůstky x a z v dm cik-cak u16 (dolní, horní bajty).
@@ -149,14 +149,14 @@ print('odsunuto od domů', odsun)
 for s in S: s['o'] = ose(s); s['o'] = s['g'] if s['o'].is_empty or s['o'].geom_type != 'LineString' else s['o']
 def smer(g, at): a, b = g.interpolate(max(0, at - 3)), g.interpolate(at + 3); l = math.hypot(b.x - a.x, b.y - a.y) or 1; return (b.x - a.x) / l, (b.y - a.y) / l
 # co už stojí na hotové konstrukci od kolegy (konstrukce.py), se na terén pod ní nekreslí; na posledních metrech, kde mostovka leží na zemi, silnice zůstává
-CE = d + 'konstrukce-3/cesty.json'; odr = 0; KON = []
+CE = d + 'konstrukce-4/cesty.json'; odr = 0; KON = []
 if os.path.exists(CE):
     KV = []; oko_ = {}
     def vyskaT(x, z):
         if abs(x) < HX and abs(z) < HZ: return None
         i, j = math.floor(x / 1000), math.floor(z / 1000); k = f'{i}_{j}'
         if k not in oko_:
-            f = d + f'okoli-k2/{k}.d'; f = f if os.path.exists(f) else OKOLI + f'{k}.d'; oko_[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
+            f = d + f'okoli-k3/{k}.d'; f = f if os.path.exists(f) else OKOLI + f'{k}.d'; oko_[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
         a, b = min((x / 1000 - i) * 50, 49.99), min((z / 1000 - j) * 50, 49.99); p, q = int(a), int(b); f, g = a - p, b - q; t_ = oko_[k]
         return (t_[q, p] * (1 - f) + t_[q, p + 1] * f) * (1 - g) + (t_[q + 1, p] * (1 - f) + t_[q + 1, p + 1] * f) * g
     if 'PP' in globals(): vyskaT = lambda x, z: None if abs(x) < HX and abs(z) < HZ else float(PP.zo(np.array([x]), np.array([z]))[0])
@@ -169,7 +169,7 @@ if os.path.exists(CE):
         for i, (p, q) in enumerate(zip(o, o[1:])):
             m = (p + q) / 2; g_ = vyskaT(m[0], m[1]); kr = min((D_[i] + D_[i + 1]) / 2, D_[-1] - (D_[i] + D_[i + 1]) / 2)
             # u konců silnice kousek pokračuje pod mostovku nebo do výřezu, ať mezi nimi není mezera
-            if b['i'] == 'P' or t_ and t_[0] <= i < t_[1] and min(D_[i] - D_[t_[0]], D_[t_[1]] - D_[i + 1]) >= 5 or not t_ and g_ is not None and (m[2] - g_ > (.6 if kr > 12 else 1.5) or 'z' in b and g_ - m[2] > .4): KV.append((shapely.LineString([p[:2], q[:2]]), math.atan2(q[1] - p[1], q[0] - p[0])))
+            if b['i'] in 'PN' or t_ and t_[0] <= i < t_[1] and min(D_[i] - D_[t_[0]], D_[t_[1]] - D_[i + 1]) >= 5 or not t_ and g_ is not None and (m[2] - g_ > (.6 if kr > 12 else 1.5) or 'z' in b and g_ - m[2] > .4): KV.append((shapely.LineString([p[:2], q[:2]]), math.atan2(q[1] - p[1], q[0] - p[0])))
     KT = shapely.STRtree([k[0] for k in KV])
     for s in S:
         if not len(KT.query(s['o'], 'dwithin', 7)): continue
@@ -349,7 +349,7 @@ def vyrez(x0, z0, x1, z1, jen=None):
             if h.geom_type == 'LineString': L.append((K[i][0], K[i][1], np.array(h.coords)))
     return L
 if os.environ.get('BEZ_MO'): pickle.dump([{k: s.get(k) for k in ('c', 'jed', 'w', 'n', 'k', 'odb', 'tr', 'g', 'off', 'h', 'aux', 'oto')} for s in S], open(os.environ.get('OSY', '/tmp/S.pkl'), 'wb')) # osy pro vyrovnani.py a propady.py
-V = d + 'silnice-7/'; os.makedirs(V, exist_ok=True)
+V = d + 'silnice-8/'; os.makedirs(V, exist_ok=True)
 print('centrum', zapis(V + 'c.bin', vyrez(-HX - 16, -HZ - 16, HX + 16, HZ + 16)))
 b, mx = 0, 0
 for k in O['d']:

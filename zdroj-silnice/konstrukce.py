@@ -1,9 +1,14 @@
 """Silnice na mostech a v tunelech: python3 konstrukce.py <mostovky.json od kolegy> <konstrukce.json se seznamem> <d/>
-Z hotových mostovek složí d/konstrukce-3/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
+Z hotových mostovek složí d/konstrukce-4/cesty.json (osy, šířky, druh čar) a vyrezy.bin (kde se nekreslí terén).
 Po změně dat složku přejmenovat (roční mezipaměť) tady, ve vercel.json a v konstrukce-cesty.js."""
 import sys, re, json, math, gzip, os, struct
 import numpy as np, shapely
-M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-3/'; os.makedirs(d, exist_ok=True)
+M = json.load(open(sys.argv[1])); K = json.load(open(sys.argv[2])); d = sys.argv[3].rstrip('/') + '/konstrukce-4/'; os.makedirs(d, exist_ok=True)
+POSUN = {k: float(v) for k, v in re.findall(r'(T\d+): (-?[\d.]+)', re.search(r'POSUN = \{([^}]*)\}', open(sys.argv[3].rstrip('/') + '/../konstrukce/seznam.js').read())[1])}
+for id, y in POSUN.items():
+    for v in M[id]:
+        for q in v['osa']: q[2] = round(q[2] + y, 2)
+        if 'okraje' in v: v['okraje'] = [[a + y, c + y] for a, c in v['okraje']]
 K = K if isinstance(K, list) else K.get('konstrukce', K); K = {a['id']: a for a in (K if isinstance(K, list) else K.values())}
 TUN = M.get('tunely', {})
 # nadjezdy, které v mapě nestojí, a Slavičí most, který má model v okolni/ a vozovku z mosty-okoli.py
@@ -16,9 +21,9 @@ def druh(v):
     return z + (0 if n < 2 else min(n - 1, 5))
 B = []
 for id, L in M.items():
-    if id == 'tunely' or id in VYN: continue
+    if id == 'tunely' or id in VYN or id[0] == 'T' and not TUN[id]['vyrezy']: continue      # podjezdy bez výřezu leží v rovině terénu nebo jsou jen vrata v domě
     for v in L:
-        q = next(a for a in K[id]['vetve'] if a['vetev'] == v['vetev']); o = np.array(v['osa']); n = len(o)
+        q = next((a for a in K[id]['vetve'] if a['vetev'] == v['vetev']), None) or dict(K[id]['vetve'][0], naTerenOdKonce=[False, False]); o = np.array(v['osa']); n = len(o)
         b = dict(i=id, v=v['vetev'], k=druh(q), w=round(v['sirka'] * 5), o=[round(float(x), 2) for x in o.ravel()])
         # l, p = šířka mostovky vlevo a vpravo od osy v dm, e = o kolik cm jsou její okraje výš než osa
         if 'vlevo' in v: b['l'] = [round(x * 10) for x in v['vlevo']]; b['p'] = [round(x * 10) for x in v['vpravo']]
@@ -46,7 +51,7 @@ DL = {}
 def zem(x, z):
     i, j = math.floor(x / 1000), math.floor(z / 1000); k = f'{i}_{j}'
     if k not in DL:
-        f = next(f for f in (sys.argv[3].rstrip('/') + '/' + o + k + '.d' for o in ('okoli-k2/', 'okoli3/', 'okoli/')) if os.path.exists(f)); DL[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
+        f = next(f for f in (sys.argv[3].rstrip('/') + '/' + o + k + '.d' for o in ('okoli-k3/', 'okoli3/', 'okoli/')) if os.path.exists(f)); DL[k] = np.cumsum(np.frombuffer(gzip.decompress(open(f, 'rb').read()), '<i2', 2601, 4).reshape(51, 51), 1) / 10
     t = DL[k]; a, b = min(x / 20 - i * 50, 49.999), min(z / 20 - j * 50, 49.999); i, j = int(a), int(b); f, g = a - i, b - j
     return float(t[j, i] + f * (t[j, i + 1] - t[j, i]) + g * (t[j + 1, i] - t[j, i]) if f + g < 1 else t[j + 1, i + 1] + (1 - f) * (t[j + 1, i] - t[j + 1, i + 1]) + (1 - g) * (t[j, i + 1] - t[j + 1, i + 1]))
 ZV = []
@@ -102,10 +107,14 @@ for q, (n, e, a, u) in enumerate(KO):
         if sum(x in (b['i'] + '/' + str(b['v']) + '/' + str(e), B[m]['i'] + '/' + str(B[m]['v']) + '/' + str(f)) for s_ in SP for x in s_['s']): continue
         SP.append(dict(i='P', v=len(SP) + 1, k=max(b['k'], B[m]['k']), w=min(b['w'], B[m]['w']), o=[round(float(x), 2) for p in P_ for x in p], z=1, n=[1] * len(P_), u=[0, 0], s=[b['i'] + '/' + str(b['v']) + '/' + str(e), B[m]['i'] + '/' + str(B[m]['v']) + '/' + str(f)]))
 for b in SP: print('spojka', *b.pop('s'), b['o'][:3], b['o'][-3:]); B.append(b)
+# ulice stoupající na násypu k boku nájezdu (rampy.py)
+RM = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rampy.json')
+if os.path.exists(RM):
+    for n, q in enumerate(json.load(open(RM)), 1): B.append(dict(i='N', v=n, k=q['k'], w=q['w'], o=q['o'], z=1, n=[1] * (len(q['o']) // 3), u=[0, 0]))
 json.dump(B, open(d + 'cesty.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 # výřezy: vzdálenost od okraje ve čtvercích 32 m po půl metru, 128 = okraj, 32 na metr, víc = uvnitř
 C, R, N = 32, .5, 66
-V = shapely.union_all([shapely.Polygon(p).buffer(0) for t in TUN.values() for p in t['vyrezy']] + ZV); G = list(shapely.get_parts(V)); T = shapely.STRtree(G); H = shapely.boundary(V); HT = shapely.STRtree(shapely.get_parts(H)); HG = list(shapely.get_parts(H))
+V = shapely.union_all([shapely.Polygon(p).buffer(-.6 if id in POSUN else 0) for id, t in TUN.items() for p in t['vyrezy']] + ZV); G = list(shapely.get_parts(V)); T = shapely.STRtree(G); H = shapely.boundary(V); HT = shapely.STRtree(shapely.get_parts(H)); HG = list(shapely.get_parts(H))
 S = sorted({(i, j) for g in G for i in range(int((g.bounds[0] - 1) // C), int((g.bounds[2] + 1) // C) + 1) for j in range(int((g.bounds[1] - 1) // C), int((g.bounds[3] + 1) // C) + 1) if g.dwithin(shapely.box(i * C, j * C, i * C + C, j * C + C), .6)}, key=lambda q: (q[1], q[0]))
 i0, j0 = min(i for i, _ in S), min(j for _, j in S); w, h = max(i for i, _ in S) - i0 + 1, max(j for _, j in S) - j0 + 1; I = np.zeros((h, w), '<u2'); A = []
 for n, (i, j) in enumerate(S):
